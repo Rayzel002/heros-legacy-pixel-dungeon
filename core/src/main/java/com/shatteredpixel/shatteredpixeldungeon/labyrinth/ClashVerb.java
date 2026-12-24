@@ -25,6 +25,7 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -101,6 +102,17 @@ public class ClashVerb {
 		GLog.w( Messages.get( ClashVerb.class, "beetles" ) );
 		if (winner == ClashRules.Winner.TIE) GLog.w( Messages.get( ClashVerb.class, "beetles_tie" ) );
 		finish( charger, other, winner, null );
+		return true;
+	}
+
+	//(d) A raging beetle's charge has reached another beetle, rearing or not. True when it was a rage ram (the caller
+	//makes no normal blow): the blow ignores armour and both beetles reel. Always lands, so no head-on tie.
+	static boolean rageInto( RamBeetle charger, RamBeetle victim, int tiles ) {
+		if (!RamBeetleRules.rageRam( charger.buff( Amok.class ) != null, true )) return false;
+		charger.chargeStrike( victim, tiles );
+		if (charger.isAlive()) Staggered.apply( charger, RamBeetleRules.RAGE_STUN_TURNS );
+		if (victim.isAlive()) Staggered.apply( victim, RamBeetleRules.RAGE_STUN_TURNS );
+		GLog.w( Messages.get( ClashVerb.class, "rage_ram" ) );
 		return true;
 	}
 

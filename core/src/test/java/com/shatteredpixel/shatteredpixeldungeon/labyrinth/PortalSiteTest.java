@@ -25,6 +25,7 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import org.junit.jupiter.api.Test;
 
 class PortalSiteTest {
@@ -248,5 +249,62 @@ class PortalSiteTest {
 
 		assertEquals( 4, unfiltered / W );
 		assertEquals( 0, filtered / W );
+	}
+	// ---- lair portal: centre of the north wall ----
+
+	private static int lairPair( int lair ) {
+		int[] tiles = SanctuaryLayout.lairTiles( lair );
+		int w = SanctuaryLayout.lairWidth( lair );
+		boolean[] wall = new boolean[tiles.length];
+		boolean[] open = new boolean[tiles.length];
+		for (int i = 0; i < tiles.length; i++) {
+			wall[i] = tiles[i] == Terrain.WALL;
+			open[i] = tiles[i] == Terrain.EMPTY;
+		}
+		return PortalSite.lairSite( wall, open, new boolean[tiles.length], w );
+	}
+
+	@Test
+	void quarryPortalIsCentredOnTheNorthWall() {
+		assertEquals( 6, lairPair( 0 ) ); //row 0, columns 6 and 7
+	}
+
+	@Test
+	void lairPortalIsCentredOnTheNorthWall() {
+		assertEquals( 6, lairPair( 1 ) );
+		assertEquals( 6, lairPair( 5 ) );
+	}
+
+	@Test
+	void lairSiteUsesTheTopmostWallRowAndSkipsBlockedPairs() {
+		String[] rows = {
+				"############",
+				"#..........#",
+				"############",
+				"............",
+				"............",
+				"............",
+				"............",
+				"............",
+				"............",
+				"............" };
+		boolean[] wall = grid( rows, '#' );
+		boolean[] open = grid( rows, '.' );
+		//centre of 12 columns is between 5 and 6: pair 5..6, lowest tie wins
+		assertEquals( cell( 5, 0 ), PortalSite.lairSite( wall, open, new boolean[W * H], W ) );
+		boolean[] blocked = new boolean[W * H];
+		blocked[cell( 5, 0 )] = true;
+		assertEquals( cell( 6, 0 ), PortalSite.lairSite( wall, open, blocked, W ) );
+	}
+
+	@Test
+	void lairSiteReturnsMinusOneWithoutAnyPair() {
+		assertEquals( -1, PortalSite.lairSite( new boolean[W * H], new boolean[W * H], new boolean[W * H], W ) );
+	}
+
+	@Test
+	void oddWidthPairIsShiftedHalfATileToTheCentreColumn() {
+		assertEquals( 8f, PortalSite.lairShift( 6, 15 ) );
+		assertEquals( 0f, PortalSite.lairShift( 5, 12 ) );
 	}
 }

@@ -44,6 +44,13 @@ public class MomentumRules {
 	public static final float WINDED_EVASION = 0.5f;
 	static final float FULL_TURN = 1f;
 
+	//Whether a charger counts another character as something to hit (otherwise it is an obstacle). Normally the
+	//monsters' side and the hero's side hit each other; a raging charger hits anyone who is not neutral.
+	public static boolean chargeTarget( boolean selfEnemy, boolean selfAmok, boolean otherEnemy, boolean otherAlly ) {
+		if (selfAmok) return otherEnemy || otherAlly;
+		return selfEnemy ? otherAlly : otherEnemy;
+	}
+
 	//True when any held passive (Run-up, Scurry, Coil) or active (Strike, Momentum charge, Claw rush) reads momentum.
 	public static boolean usesMomentum( java.util.Collection<EssencePassive> passives,
 			java.util.Collection<EssenceActive> actives ) {

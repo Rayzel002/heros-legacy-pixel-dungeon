@@ -25,6 +25,9 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.watabou.glwrap.Texture;
+import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
@@ -35,10 +38,26 @@ public class Footprint extends Image {
 	private float remaining;
 
 	public Footprint() {
-		super( TextureCache.createSolid( 0xFFFFFFFF ) );
+		super( stampTexture() );
 		hardlight( FootprintRules.COLOR );
-		origin.set( 0.5f, 0.5f );
-		scale.set( FootprintRules.LENGTH, FootprintRules.WIDTH );
+		origin.set( width / 2f, height / 2f );
+	}
+
+	//white pixels whose alpha is the stamp mask; hardlight tints them, alpha() fades them
+	private static SmartTexture stampTexture() {
+		SmartTexture tx = TextureCache.create( "labyrinth_footprint", FootprintRules.STAMP_LENGTH, FootprintRules.STAMP_WIDTH );
+		float[][] mask = FootprintRules.stampMask();
+		Pixmap bitmap = tx.bitmap;
+		//already painted on an earlier call
+		if ((bitmap.getPixel( 1, 1 ) & 0xFF) != 0) return tx;
+		for (int row = 0; row < mask.length; row++) {
+			for (int col = 0; col < mask[row].length; col++) {
+				bitmap.drawPixel( col, row, 0xFFFFFF00 | Math.round( mask[row][col] * 255f ) );
+			}
+		}
+		tx.bitmap( bitmap );
+		tx.filter( Texture.NEAREST, Texture.NEAREST );
+		return tx;
 	}
 
 	//cell is the cell the hero left; (dx, dy) is the step just taken; side is this foot's
@@ -48,9 +67,8 @@ public class Footprint extends Image {
 		float size = DungeonTilemap.SIZE;
 		float cx = (cell % Dungeon.level.width() + 0.5f) * size + side[0];
 		float cy = (cell / Dungeon.level.width() + 0.5f) * size + side[1];
-		//the image is 1x1 pixel scaled up, so its centre is half a pixel from x, y
-		x = cx - 0.5f;
-		y = cy - 0.5f;
+		x = cx - width / 2f;
+		y = cy - height / 2f;
 		angle = FootprintRules.angle( dx, dy );
 		remaining = FootprintRules.LIFETIME;
 		alpha( FootprintRules.alpha( remaining ) );

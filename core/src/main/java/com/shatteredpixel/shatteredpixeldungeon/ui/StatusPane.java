@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
+import com.shatteredpixel.shatteredpixeldungeon.labyrinth.SoulPowerBar; //Labyrinth hook
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
@@ -75,6 +76,7 @@ public class StatusPane extends Component {
 	private Compass compass;
 
 	private BusyIndicator busy;
+	private SoulPowerBar soulPower; //Labyrinth hook
 	private CircleArc counter;
 
 	private boolean large;
@@ -210,6 +212,9 @@ public class StatusPane extends Component {
 		counter = new CircleArc(18, 4.25f);
 		counter.color( 0x808080, true );
 		counter.show(this, busy.center(), 0f);
+
+		soulPower = new SoulPowerBar(large); //Labyrinth hook
+		add(soulPower); //Labyrinth hook
 	}
 
 	@Override
@@ -305,11 +310,13 @@ public class StatusPane extends Component {
 			if (buffBarRowAdjusts != null){
 				buffs.rowHeightAdjusts = buffBarRowAdjusts;
 			}
-			buffs.setRect( x + heroPaneWidth + 1, y + 8, 55, 16 );
+			buffs.setRect( x + heroPaneWidth + 1, y + 8 + SoulPowerBar.buffShift(false), 55, 16 ); //Labyrinth hook
 
 			busy.x = x + 1;
 			busy.y = y + 37;
 		}
+
+		soulPower.place(hp.x, y, large ? 128 : hp.width); //Labyrinth hook
 
 		counter.point(busy.center());
 	}
@@ -434,6 +441,7 @@ public class StatusPane extends Component {
 		compass.alpha(value);
 		busy.alpha(value);
 		counter.alpha(value);
+		soulPower.alpha(value); //Labyrinth hook
 	}
 
 	public void showStarParticles(){

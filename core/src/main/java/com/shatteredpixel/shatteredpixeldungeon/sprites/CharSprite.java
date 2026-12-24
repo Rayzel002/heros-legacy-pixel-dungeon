@@ -115,7 +115,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 	protected AlphaTweener invisible;
 	protected Flare aura;
 	
-	protected EmoIcon emo;
+	public EmoIcon emo; //Labyrinth: public so TalkEmo can use the single emo slot
 	protected CharHealthIndicator health;
 
 	private Tweener jumpTweener;

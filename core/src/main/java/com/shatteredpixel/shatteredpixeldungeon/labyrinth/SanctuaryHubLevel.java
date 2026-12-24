@@ -24,6 +24,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -34,14 +35,19 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
+import com.watabou.noosa.Game;
+import com.watabou.noosa.Group;
 import com.watabou.noosa.audio.Music;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Callback;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 
-//The Sanctuary hub: a tall fixed nave with the way back to the town and the gates of the six
+//The Sanctuary hub: a tall hewn hall (HallLayout) with the stair back to the town and the gates of the six
 //lairs. It is depth 0 on branch 2 (see SanctuaryRules) and has no fog of war.
 public class SanctuaryHubLevel extends Level {
 
@@ -52,7 +58,7 @@ public class SanctuaryHubLevel extends Level {
 
 	@Override
 	public String tilesTex() {
-		return Assets.Environment.TILES_CITY;
+		return HallTiles.TILES;
 	}
 
 	@Override
@@ -100,8 +106,10 @@ public class SanctuaryHubLevel extends Level {
 			rebuiltOnLoad = true;
 		}
 		applyLayout();
+		HallTiles.ensureLayers( customTiles, customTerrain, customWalls );
+		//an old save holds the clerk (loaded as a shrine keeper, see Labyrinth) at the top of the nave
+		restoreKeeper();
 		if (old) {
-			placeClerk();
 			moveHeapsIntoTheNave( keptHeaps );
 		}
 		buildFlagMaps();
@@ -121,7 +129,7 @@ public class SanctuaryHubLevel extends Level {
 		if (kept.isEmpty()) return;
 		boolean[] free = new boolean[length()];
 		for (int i = 0; i < free.length; i++) {
-			free[i] = map[i] == Terrain.EMPTY && i != SanctuaryLayout.clerkCell();
+			free[i] = map[i] == Terrain.EMPTY && i != SanctuaryLayout.keeperCell();
 		}
 		int[] cells = SanctuaryRules.dropCells( SanctuaryLayout.arrivalCell(), width(), free, kept.size() );
 		for (int i = 0; i < cells.length; i++) {
@@ -140,6 +148,7 @@ public class SanctuaryHubLevel extends Level {
 	protected boolean build() {
 		setSize( SanctuaryLayout.WIDTH, SanctuaryLayout.HEIGHT );
 		applyLayout();
+		HallTiles.ensureLayers( customTiles, customTerrain, customWalls );
 		revealAll();
 		return true;
 	}
@@ -156,6 +165,42 @@ public class SanctuaryHubLevel extends Level {
 		}
 	}
 
+	//The hall's light: candles, niches and the stair's cold glow and snow under the characters, the braziers, the
+	//altar's candles and the shaft over the wall overhangs. Rebuilt with the visuals whenever the scene is made.
+	@Override
+	public Group addVisuals() {
+		super.addVisuals();
+		HallLightVisuals.addVisuals( visuals );
+		return visuals;
+	}
+
+	@Override
+	public Group addWallVisuals() {
+		super.addWallVisuals();
+		HallLightVisuals.addWallVisuals( wallVisuals );
+		HallPanels.addOverFog();
+		return wallVisuals;
+	}
+
+	//The hall's rock and the stair home have their own names.
+	@Override
+	public String tileName( int tile ) {
+		switch (tile) {
+			case Terrain.WALL: case Terrain.WALL_DECO: return Messages.get( this, "rock_name" );
+			case Terrain.ENTRANCE: return Messages.get( this, "way_home_name" );
+			default: return super.tileName( tile );
+		}
+	}
+
+	@Override
+	public String tileDesc( int tile ) {
+		switch (tile) {
+			case Terrain.WALL: case Terrain.WALL_DECO: return Messages.get( this, "rock_desc" );
+			case Terrain.ENTRANCE: return Messages.get( this, "way_home_desc" );
+			default: return super.tileDesc( tile );
+		}
+	}
+
 	//A gate whose lair is closed (or not built yet) refuses with a message; the way back always works.
 	@Override
 	public boolean activateTransition( Hero hero, LevelTransition transition ) {
@@ -166,7 +211,24 @@ public class SanctuaryHubLevel extends Level {
 				GLog.w( Messages.get( this, Labyrinth.start.killedBeast >= 0 ? "closed" : "sealed" ) );
 				return false;
 			}
-			Labyrinth.start.lastLair = lair;
+			//an open gate asks first; "Enter" goes through, "Not yet" leaves the hero where they stand
+			Game.runOnRenderThread( new Callback() {
+				@Override
+				public void call() {
+					GameScene.show( new WndOptions( Messages.get( SanctuaryHubLevel.class, "gate_title_" + lair ),
+							Messages.get( SanctuaryHubLevel.class, "gate_body_" + lair ),
+							Messages.get( SanctuaryHubLevel.class, "gate_enter" ),
+							Messages.get( SanctuaryHubLevel.class, "gate_wait" ) ) {
+						@Override
+						protected void onSelect( int index ) {
+							if (index != 0) return;
+							Labyrinth.start.lastLair = lair;
+							SanctuaryHubLevel.super.activateTransition( hero, transition );
+						}
+					} );
+				}
+			} );
+			return false;
 		}
 		return super.activateTransition( hero, transition );
 	}
@@ -178,21 +240,28 @@ public class SanctuaryHubLevel extends Level {
 
 	@Override
 	protected void createMobs() {
-		placeClerk();
+		placeKeeper();
 	}
 
-	private void placeClerk() {
-		SanctuaryClerk clerk = new SanctuaryClerk();
-		clerk.pos = SanctuaryLayout.clerkCell();
-		mobs.add( clerk );
+	private void placeKeeper() {
+		ShrineKeeper keeper = new ShrineKeeper();
+		keeper.pos = SanctuaryLayout.keeperCell();
+		mobs.add( keeper );
 	}
 
-	//Backstop: a hub built before the clerk existed gets one.
-	void restoreMissingClerk() {
+	//Backstop: a hub without a keeper gets one, and a keeper left at the old spot (the clerk's, at the top of the
+	//nave) is moved beside the arrival cell. A hero standing on that cell is put on the arrival cell.
+	void restoreKeeper() {
+		int cell = SanctuaryLayout.keeperCell();
 		for (Mob mob : mobs) {
-			if (mob instanceof SanctuaryClerk) return;
+			if (!( mob instanceof ShrineKeeper )) continue;
+			if (mob.pos != cell) {
+				mob.pos = cell;
+				if (Dungeon.hero != null && Dungeon.hero.pos == cell) Dungeon.hero.pos = SanctuaryLayout.arrivalCell();
+			}
+			return;
 		}
-		placeClerk();
+		placeKeeper();
 	}
 
 	@Override

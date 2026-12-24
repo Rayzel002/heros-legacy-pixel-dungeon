@@ -46,6 +46,21 @@ public class RamBeetleRules {
 	public static final int WALL_STUN_TURNS = 2;
 	//Turns after a charge before it winds up again.
 	public static final int COOLDOWN = 3;
+	//Both beetles reel this long after a raging ram smashes into another beetle.
+	public static final int RAGE_STUN_TURNS = ClashRules.STUN_TURNS;
+
+	//What can disturb the quarry's sleeping beetles. One of them wakes all four together.
+	public enum Disturbance { HURT, SCROLL_TAKEN, SCROLL_READ, HERO_STEPPED }
+
+	//The herd alarm: a blow, taking or reading the Rage scroll, or a step beside a sleeper wakes every beetle.
+	public static boolean herdWakes( Disturbance event, boolean heroBesideASleeper ) {
+		return event != Disturbance.HERO_STEPPED || heroBesideASleeper;
+	}
+
+	//Lair 0's sleeping beetles ignore Shattered's noise and stealth rolls; everyone else sleeps as usual.
+	public static boolean sleepsDeeply( int lair, boolean asleep ) {
+		return lair == 0 && asleep;
+	}
 
 	//Back-offs in a row before an adjacent beetle stops retreating and bites.
 	static final int MAX_BACKOFFS = 1;
@@ -54,6 +69,11 @@ public class RamBeetleRules {
 	//chase never runs with no retaliation.
 	public static boolean bitesUpClose( boolean adjacent, int backoffsInARow ) {
 		return adjacent && backoffsInARow >= MAX_BACKOFFS;
+	}
+
+	//A raging ram that hits another beetle ignores its armour and stuns both. Into the hero it is a normal blow.
+	public static boolean rageRam( boolean chargerAmok, boolean victimIsBeetle ) {
+		return chargerAmok && victimIsBeetle;
 	}
 
 	//True when the target is on the beetle's row, column or diagonal, 2 to 5 tiles away.

@@ -26,8 +26,8 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 //Pure rules for the new-player guide: which step of the start flow a character is at, and how many
 //guide pages that unlocks. No engine imports, so they are unit-tested.
 //
-//The six milestones, in order: reached the Sanctuary, talked to the clerk, entered a lair, killed the beast,
-//absorbed a core, took the portal. The step is the next thing to do. Every character starts with a sword and
+//The seven milestones, in order: reached the Sanctuary, talked to the shrine keeper, entered a lair, killed the beast,
+//absorbed a core, took the portal (it leads out to the Sanctuary), heard the keeper teach the class. The step is the next thing to do. Every character starts with a sword and
 //armour, so there is no gear step.
 public class GuideRules {
 
@@ -37,12 +37,13 @@ public class GuideRules {
 	public static final int BEAST = 3;
 	public static final int ABSORB = 4;
 	public static final int PORTAL = 5;
-	public static final int DONE = 6;
+	public static final int CLASS = 6;
+	public static final int DONE = 7;
 
-	public static final int MILESTONES = 6;
+	public static final int MILESTONES = 7;
 
 	//one journal page per step before DONE
-	public static final int PAGES = 6;
+	public static final int PAGES = 7;
 
 	//The highest milestone reached, plus one: a later milestone alone implies its step.
 	public static int step( boolean[] milestones ) {
@@ -57,11 +58,17 @@ public class GuideRules {
 		return Math.max( old, Math.min( step + 1, PAGES ) );
 	}
 
+	//The lair portal leads out to the Sanctuary: it is taken once a hero who has a core stands anywhere but a lair.
+	public static boolean tookPortal( boolean sanctuaryDone, boolean inLair ) {
+		return sanctuaryDone && !inLair;
+	}
+
 	//The milestones of a save that has no guide state, worked out from what it already shows.
 	public static boolean[] migrate( int killedBeast, int lastLair, boolean sanctuaryDone,
 	                                 boolean hasCore, int dives ) {
 		boolean[] m = new boolean[MILESTONES];
-		m[PORTAL] = dives > 0 && sanctuaryDone;
+		m[CLASS] = dives > 0 && sanctuaryDone;
+		m[PORTAL] = m[CLASS];
 		m[ABSORB] = hasCore || sanctuaryDone;
 		m[BEAST] = killedBeast >= 0 || m[ABSORB];
 		m[LAIR] = lastLair >= 0 || m[BEAST];

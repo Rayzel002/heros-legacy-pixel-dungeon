@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -86,6 +87,37 @@ public abstract class TownNpc extends NPC {
 		return new WndQuest( this, line() );
 	}
 
+	//Whether the hero is expected to talk to this townsperson now (NpcAlertRules); shown as the talk bubble over the head.
+	protected boolean wantsTalk() {
+		return false;
+	}
+
+	//Shows or hides the talk bubble to match wantsTalk. It pulses and stays until hidden. Mob.act only removes
+	//Alert, Lost and Investigate icons, so it leaves the bubble alone and nothing is recreated each turn.
+	public void refreshAlert() {
+		if (sprite == null) return;
+		if (wantsTalk()) {
+			TalkEmo.show( sprite );
+		} else {
+			TalkEmo.hide( sprite );
+		}
+	}
+
+	//Refreshes every townsperson on the level; run when guide state changes.
+	public static void refreshAlerts() {
+		if (Dungeon.level == null) return;
+		for (Mob mob : Dungeon.level.mobs.toArray( new Mob[0] )) {
+			if (mob instanceof TownNpc) ( (TownNpc) mob ).refreshAlert();
+		}
+	}
+
+	//runs when the sprite is linked (level load, or the NPC is placed)
+	@Override
+	public synchronized void updateSpriteState() {
+		super.updateSpriteState();
+		refreshAlert();
+	}
+
 	@Override
 	public boolean interact( Char c ) {
 		sprite.turnTo( pos, c.pos );
@@ -95,6 +127,7 @@ public abstract class TownNpc extends NPC {
 		}
 
 		onTalk();
+		refreshAlert();
 		Game.runOnRenderThread( new Callback() {
 			@Override
 			public void call() {

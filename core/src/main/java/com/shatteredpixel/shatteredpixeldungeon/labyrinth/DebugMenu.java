@@ -62,6 +62,8 @@ public class DebugMenu {
 	private static final int TEST_KIT_UPGRADES = 3;
 	private static final int BUTTON_WIDTH = 30;
 	private static final int BUTTON_HEIGHT = 14;
+	//False hides the on-screen DEBUG button (for recording gameplay); F9 / backtick still open the menu.
+	private static final boolean SHOW_BUTTON = true;
 
 	private static Signal.Listener<KeyEvent> keyListener;
 	private static final TeleportBack back = new TeleportBack();
@@ -81,7 +83,7 @@ public class DebugMenu {
 			}
 		};
 		KeyEvent.addKeyListener( keyListener );
-		addButton();
+		if (SHOW_BUTTON) addButton();
 	}
 
 	//Left edge, beside the essence bar's pill: clear of the status pane (top left), quickslots (bottom) and menu (top right).
@@ -174,7 +176,8 @@ public class DebugMenu {
 	private static String[] heroLabels() {
 		return new String[]{ msg( "level1" ), msg( "level5" ), msg( "heal" ), msg( "kill" ), msg( "reveal" ),
 				msg( "upgrade" ), msg( "strength" ), msg( "kit" ), msg( "essence" ), msg( "random_essence" ), msg( "remove_essence" ),
-				msg( "pool" ), msg( "pool_empty" ), msg( "clear_essences" ), msg( "cycle_tier" ), msg( "open_prison" ) };
+				msg( "pool" ), msg( "pool_empty" ), msg( "clear_essences" ), msg( "cycle_tier" ), msg( "open_prison" ),
+				msg( "corruption_up" ), msg( "corruption_down" ) };
 	}
 
 	private static Runnable[] heroActions() {
@@ -194,7 +197,9 @@ public class DebugMenu {
 				DebugEssenceMenu::emptyPool,
 				DebugEssenceMenu::clearAll,
 				DebugMenu::nextCycleTier,
-				DebugMenu::togglePrison };
+				DebugMenu::togglePrison,
+				() -> stepCorruption( 1 ),
+				() -> stepCorruption( -1 ) };
 	}
 
 	//Same path as DiveDeath's trip home: RETURN mode, arriving on the entrance (pos -1) of dungeon floors.
@@ -387,6 +392,12 @@ public class DebugMenu {
 	//Opens or shuts the Prison for play-testing. Never saved: a restart shuts it again.
 	private static void togglePrison() {
 		GLog.i( msg( Labyrinth.togglePrisonOpen() ? "open_prison_on" : "open_prison_off" ) );
+	}
+
+	//Moves the corruption one step either way for play-testing; it saves with the game like a real change.
+	private static void stepCorruption( int by ) {
+		Labyrinth.corruption.set( Labyrinth.corruption.step() + by );
+		GLog.i( msg( "corruption_set", Labyrinth.corruption.step(), CorruptionRules.STEPS ) );
 	}
 
 	private static void nextCycleTier() {

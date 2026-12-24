@@ -30,7 +30,7 @@ import java.util.HashSet;
 public class RaisedTerrainTilemap extends DungeonTilemap {
 	
 	public RaisedTerrainTilemap() {
-		super(Assets.Environment.RAISED_TERRAIN);
+		super(com.shatteredpixel.shatteredpixeldungeon.labyrinth.GroveTiles.raisedTex()); //Labyrinth
 		skipCells.clear();
 		map( Dungeon.level.map, Dungeon.level.width() );
 	}

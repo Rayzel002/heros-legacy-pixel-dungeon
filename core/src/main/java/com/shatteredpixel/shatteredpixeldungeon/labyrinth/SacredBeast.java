@@ -25,6 +25,8 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -95,8 +97,46 @@ public class SacredBeast extends Mob {
 
 	@Override
 	protected boolean act() {
+		if (state == SLEEPING && Dungeon.hero != null) {
+			if (dormant()) {
+				//Rage's Amok is a negative buff, which would wake a sleeper
+				Buff.detach( this, Amok.class );
+				spend( TICK );
+				return true;
+			}
+			if (SanctuaryLayout.lockedDoorCell( kind.lair() ) >= 0) wakeForHero();
+		}
 		if (behaviour.act( this )) return true;
 		return super.act();
+	}
+
+	//True while the hero has not yet entered the beast's room (only the quarry has one) and the beast sleeps.
+	private boolean dormant() {
+		return SanctuaryRules.beastStaysDormant( kind.lair(), Dungeon.hero.pos, state == SLEEPING );
+	}
+
+	//The hero stepped into the room: the beast wakes at once, as a sleeper that noticed the hero would.
+	private void wakeForHero() {
+		enemy = Dungeon.hero;
+		enemySeen = true;
+		notice();
+		state = HUNTING;
+		target = Dungeon.hero.pos;
+		spend( TIME_TO_WAKE_UP );
+	}
+
+	//Amok would set the state to HUNTING the moment it attaches, so a dormant beast refuses it.
+	@Override
+	public boolean add( Buff buff ) {
+		if (buff instanceof Amok && Dungeon.hero != null && dormant()) return false;
+		return super.add( buff );
+	}
+
+	//Rage's roar (and any other beckon) cannot pull a dormant beast out of its sleep.
+	@Override
+	public void beckon( int cell ) {
+		if (Dungeon.hero != null && dormant()) return;
+		super.beckon( cell );
 	}
 
 	//Shows the boss health bar for this beast, bleeding when it is already enraged (the bar is not saved).

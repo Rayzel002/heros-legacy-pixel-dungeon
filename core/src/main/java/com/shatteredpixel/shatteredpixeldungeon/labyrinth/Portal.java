@@ -61,6 +61,25 @@ public class Portal {
 			anyDoor |= door[i];
 		}
 		int left = -1;
+		boolean lair = SanctuaryRules.lairOf( Dungeon.depth, Dungeon.branch ) >= 0;
+		if (lair) {
+			//a lair portal always opens in the centre of the north wall of the beast's room
+			boolean[] inRoom = open;
+			if (anyDoor) {
+				boolean[] room = PortalSite.room( open, door, level.width(), death );
+				inRoom = new boolean[length];
+				for (int i = 0; i < length; i++) inRoom[i] = open[i] && room[i];
+			}
+			left = PortalSite.lairSite( wall, inRoom, blocked, level.width() );
+			if (left >= 0) {
+				PortalTilemap portal = new PortalTilemap();
+				portal.pos( left, level );
+				portal.shiftX = PortalSite.lairShift( left % level.width(), level.width() );
+				level.customTerrain.add( portal );
+				GameScene.addTerrain( portal );
+				return true;
+			}
+		}
 		if (anyDoor) {
 			boolean[] room = PortalSite.room( open, door, level.width(), death );
 			boolean[] inRoom = new boolean[length];
@@ -75,9 +94,24 @@ public class Portal {
 		}
 		PortalTilemap portal = new PortalTilemap();
 		portal.pos( left, level );
-		level.customWalls.add( portal );
-		GameScene.add( portal, true );
+		level.customTerrain.add( portal );
+		GameScene.addTerrain( portal );
 		return true;
+	}
+
+	//Old saves kept the portal in the wall layer, which draws over characters. Moves every portal
+	//picture from walls to terrain (under characters). Returns how many moved.
+	public static int relayer( java.util.List<CustomTilemap> walls, java.util.List<CustomTilemap> terrain ) {
+		int moved = 0;
+		for (java.util.Iterator<CustomTilemap> it = walls.iterator(); it.hasNext(); ) {
+			CustomTilemap tilemap = it.next();
+			if (tilemap instanceof PortalTilemap) {
+				it.remove();
+				terrain.add( tilemap );
+				moved++;
+			}
+		}
+		return moved;
 	}
 
 	//Cells under any custom tilemap of the level, so the portal never overlaps another picture.
@@ -103,7 +137,7 @@ public class Portal {
 		if (level == null || cell < 0 || cell >= level.length()) {
 			return null;
 		}
-		for (Object tilemap : level.customWalls) {
+				for (Object tilemap : level.customTerrain) {
 			if (tilemap instanceof PortalTilemap && ( (PortalTilemap) tilemap ).covers( cell, level.width() )) {
 				return (PortalTilemap) tilemap;
 			}
@@ -183,8 +217,7 @@ public class Portal {
 			@Override
 			public void call() {
 				GameScene.show( new WndOptions( Messages.get( Portal.class, "title" ),
-						Messages.get( Portal.class, SanctuaryRules.portalLeadsToDungeon( Dungeon.depth, Dungeon.branch )
-								? "body_dungeon" : "body" ),
+						Messages.get( Portal.class, "body" ),
 						Messages.get( Portal.class, "go" ),
 						Messages.get( Portal.class, "stay" ) ) {
 					@Override
@@ -198,14 +231,27 @@ public class Portal {
 		} );
 	}
 
-	//Same trip the old stairs made: up to the town, arriving at its gate.
+	//Set when the hero steps through a lair portal: the next arrival in the hub is beside the shrine keeper.
+	private static boolean toKeeper = false;
+
+	//True once after a lair portal was taken (read by the hub arrival in Labyrinth.onArrive).
+	static boolean takeToKeeper() {
+		boolean result = toKeeper;
+		toKeeper = false;
+		return result;
+	}
+
+	//A lair portal leads out to the Sanctuary hub (the way the lair's own door goes); a floor portal goes up to the
+	//town, arriving at its shrine gate. From the hub the normal exit leads to the town, and the well leads down.
 	private static void goHome() {
-		//the portal of a lair leads on to the first floor of the dungeon
-		LevelTransition home = SanctuaryRules.portalLeadsToDungeon( Dungeon.depth, Dungeon.branch )
-				? new LevelTransition( Dungeon.level, Dungeon.hero.pos,
-						LevelTransition.Type.REGULAR_EXIT, 1, 0, LevelTransition.Type.REGULAR_ENTRANCE )
-				: new LevelTransition( Dungeon.level, Dungeon.hero.pos,
-						LevelTransition.Type.REGULAR_ENTRANCE, 0, 0, LevelTransition.Type.REGULAR_EXIT );
+		boolean lair = SanctuaryRules.lairOf( Dungeon.depth, Dungeon.branch ) >= 0;
+		toKeeper = lair;
+		if (lair) Sanctuary.collectStones( Dungeon.hero );
+		LevelTransition home = lair
+				? new LevelTransition( Dungeon.level, Dungeon.hero.pos, LevelTransition.Type.BRANCH_ENTRANCE,
+						0, SanctuaryRules.HUB_BRANCH, LevelTransition.Type.BRANCH_EXIT )
+				: new LevelTransition( Dungeon.level, Dungeon.hero.pos, LevelTransition.Type.REGULAR_ENTRANCE,
+						0, 0, LevelTransition.Type.REGULAR_EXIT );
 		Dungeon.level.activateTransition( Dungeon.hero, home );
 	}
 }

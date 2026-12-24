@@ -65,7 +65,8 @@ class DiveDeath {
 
 	//Returns true when Hero.die must stop because the death was handled here.
 	static boolean redirect( Hero hero ) {
-		switch (DiveRules.planDeath( Dungeon.depth, pending )) {
+		boolean runEnds = CorruptionRules.endsRun( Labyrinth.corruption.step(), Dungeon.depth, Dungeon.branch );
+		switch (DiveRules.planDeath( Dungeon.depth, pending, runEnds )) {
 			case NORMAL:
 				return false;
 			case IGNORE:
@@ -74,6 +75,7 @@ class DiveDeath {
 				break;
 		}
 		pending = true;
+		if (CorruptionRules.countsDeath( Dungeon.depth, Dungeon.branch )) Labyrinth.corruption.onDeath();
 		hero.interrupt();
 		Level.beforeTransition();
 		InterlevelScene.returnDepth = 0;
@@ -97,6 +99,7 @@ class DiveDeath {
 				hero.HP = hero.HT;
 				Sanctuary.settleDeath();
 				GLog.n( Messages.get( DiveDeath.class, "town" ) );
+				warnCorruption();
 				return;
 			}
 
@@ -137,8 +140,20 @@ class DiveDeath {
 			hero.HP = hero.HT;
 
 			GLog.n( Messages.get( DiveDeath.class, "wake" ) );
+			warnCorruption();
 		} finally {
 			pending = false;
+		}
+	}
+
+	//After a death that counted: how many are left, or that the next one is the last.
+	private static void warnCorruption() {
+		int step = Labyrinth.corruption.step();
+		if (!CorruptionRules.countsDeath( Dungeon.depth, Dungeon.branch ) || step <= 0) return;
+		if (CorruptionRules.townFallen( step )) {
+			GLog.n( Messages.get( DiveDeath.class, "fallen" ) );
+		} else {
+			GLog.w( Messages.get( DiveDeath.class, "left", CorruptionRules.deathsLeft( step ) ) );
 		}
 	}
 

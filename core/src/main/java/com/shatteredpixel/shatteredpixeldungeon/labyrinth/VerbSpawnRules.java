@@ -133,16 +133,6 @@ public class VerbSpawnRules {
 		return !everCleared;
 	}
 
-	//Snakes: not on floor 1 of a staged run, so the first floor is rats only.
-	public static boolean snakesAllowed( int depth, boolean staged ) {
-		return !( staged && depth == 1 );
-	}
-
-	//True when a mob that was just created should be turned into a rat.
-	public static boolean swapSnakeForRat( boolean isSnake, int depth, boolean staged ) {
-		return isSnake && !snakesAllowed( depth, staged );
-	}
-
 	//Ticks: in a staged run only from floor 4.
 	public static boolean ticksAllowed( int depth, boolean staged ) {
 		return !staged || depth >= STAGED_TICK_DEPTH;

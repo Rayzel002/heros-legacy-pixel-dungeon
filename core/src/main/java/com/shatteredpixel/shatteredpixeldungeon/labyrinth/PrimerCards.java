@@ -33,6 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollingListPane;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndStory;
 import com.watabou.noosa.Game;
+import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Callback;
 
@@ -54,11 +55,32 @@ public class PrimerCards {
 		GLog.p( Messages.get( PrimerCards.class, "filed" ) );
 	}
 
+	//The soul power card has its own path: it shows once the hero is ready, at any depth (SoulPowerBar asks for it).
+	static void showSoulPower() {
+		if (!( Game.scene() instanceof GameScene )) return;
+		if (!Labyrinth.primer.markSeen( Card.SOUL_POWER )) return;
+		Game.runOnRenderThread( new Callback() {
+			@Override
+			public void call() {
+				GameScene.show( window( Card.SOUL_POWER ) );
+			}
+		} );
+		GLog.p( Messages.get( PrimerCards.class, "filed" ) );
+	}
+
 	private static WndStory window( Card card ) {
 		String key = card.name().toLowerCase( java.util.Locale.ROOT );
-		return new WndStory( new ItemSprite( ItemSpriteSheet.GUIDE_PAGE ),
-				Messages.get( PrimerCards.class, key + ".title" ),
-				Messages.get( PrimerCards.class, key + ".body" ) );
+		String body = card == Card.SOUL_POWER
+				? Messages.get( PrimerCards.class, key + ".body", EssencePool.TURNS_PER_POINT, EssencePool.PER_EXTRA_SLOT )
+				: Messages.get( PrimerCards.class, key + ".body" );
+		return new WndStory( icon( card ), Messages.get( PrimerCards.class, key + ".title" ), body );
+	}
+
+	private static Image icon( Card card ) {
+		if (card != Card.SOUL_POWER) return new ItemSprite( ItemSpriteSheet.GUIDE_PAGE );
+		Image bottle = new Image( Assets.Custom.ITEMS_CUSTOM );
+		bottle.frame( ItemSpriteSheet.getFrame( ItemSpriteSheet.CUST + EssenceIcons.bottleFrame( 1, 1 ) ) );
+		return bottle;
 	}
 
 	//Adds the Guild Primer section to the guide list: one entry per card seen so far.
@@ -68,7 +90,7 @@ public class PrimerCards {
 		list.addTitle( Messages.get( PrimerCards.class, "journal_title" ) );
 		for (Card card : Labyrinth.primer.seenInOrder()) {
 			String key = card.name().toLowerCase( java.util.Locale.ROOT );
-			list.addItem( new ScrollingListPane.ListItem( new ItemSprite( ItemSpriteSheet.GUIDE_PAGE ), null,
+			list.addItem( new ScrollingListPane.ListItem( icon( card ), null,
 					Messages.titleCase( Messages.get( PrimerCards.class, key + ".title" ) ) ) {
 				@Override
 				public boolean onClick( float x, float y ) {

@@ -25,8 +25,6 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Snake;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -47,7 +45,6 @@ public class VerbSpawns {
 		place( level, VerbSpawnRules.lampreysWanted( Dungeon.depth, waterCells( level ) ), level.entrance() );
 		placeBeetles( level, VerbSpawnRules.beetlesWanted( Dungeon.depth, floorCells( level ) ), level.entrance() );
 		boolean staged = Labyrinth.stagedRun();
-		swapSnakes( level, staged );
 		if (!addStagedPack( level, staged, level.entrance() )) {
 			placeTicks( level, tickPacks( level, staged ), level.entrance() );
 		}
@@ -71,24 +68,8 @@ public class VerbSpawns {
 				beetles ), avoid );
 		//a refill brings a tick for each pack only when the floor has none left
 		boolean staged = Labyrinth.stagedRun();
-		swapSnakes( level, staged );
 		if (count( level, BrandTick.class ) == 0 && !addStagedPack( level, staged, avoid )) {
 			placeTicks( level, tickPacks( level, staged ), avoid );
-		}
-	}
-
-	//On a staged run's first floor no snake may stay: each becomes a rat on the same cell.
-	private static void swapSnakes( Level level, boolean staged ) {
-		if (VerbSpawnRules.snakesAllowed( Dungeon.depth, staged )) return;
-		java.util.ArrayList<Mob> snakes = new java.util.ArrayList<>();
-		for (Mob mob : level.mobs) {
-			if (mob.getClass() == Snake.class) snakes.add( mob );
-		}
-		for (Mob snake : snakes) {
-			Rat rat = Labyrinth.scaleForCycle( new Rat() );
-			rat.pos = snake.pos;
-			level.mobs.remove( snake );
-			level.mobs.add( rat );
 		}
 	}
 

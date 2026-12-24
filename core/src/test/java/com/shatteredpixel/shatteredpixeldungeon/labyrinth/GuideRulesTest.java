@@ -36,6 +36,13 @@ class GuideRulesTest {
 	}
 
 	@Test
+	void thePortalIsTakenOnceTheHeroLeavesTheLairWithACore() {
+		assertEquals( true, GuideRules.tookPortal( true, false ) );
+		assertEquals( false, GuideRules.tookPortal( true, true ) );
+		assertEquals( false, GuideRules.tookPortal( false, false ) );
+	}
+
+	@Test
 	void noMilestoneIsTheFirstStep() {
 		assertEquals( GuideRules.GATE, GuideRules.step( only() ) );
 	}
@@ -45,7 +52,8 @@ class GuideRulesTest {
 		for (int i = 0; i < GuideRules.MILESTONES; i++) {
 			assertEquals( i + 1, GuideRules.step( only( i ) ), "milestone " + i );
 		}
-		assertEquals( GuideRules.DONE, GuideRules.step( only( 5 ) ) );
+		assertEquals( GuideRules.CLASS, GuideRules.step( only( 5 ) ) );
+		assertEquals( GuideRules.DONE, GuideRules.step( only( 6 ) ) );
 	}
 
 	@Test
@@ -63,17 +71,18 @@ class GuideRulesTest {
 	@Test
 	void stepsRunFromTheGateToDoneWithNoGearStep() {
 		assertEquals( 0, GuideRules.GATE );
-		assertEquals( 6, GuideRules.DONE );
-		assertEquals( 6, GuideRules.PAGES );
-		assertEquals( 6, GuideRules.MILESTONES );
+		assertEquals( 7, GuideRules.DONE );
+		assertEquals( 7, GuideRules.PAGES );
+		assertEquals( 7, GuideRules.MILESTONES );
+		assertEquals( 6, GuideRules.CLASS );
 	}
 
 	@Test
 	void pagesUnlockOneAheadOfTheStepAndNeverDrop() {
 		assertEquals( 1, GuideRules.pages( 0, GuideRules.GATE ) );
 		assertEquals( 3, GuideRules.pages( 0, GuideRules.CLERK + 1 ) );
-		assertEquals( 6, GuideRules.pages( 0, GuideRules.DONE ) );
-		assertEquals( 6, GuideRules.pages( 0, 99 ) );
+		assertEquals( 7, GuideRules.pages( 0, GuideRules.DONE ) );
+		assertEquals( 7, GuideRules.pages( 0, 99 ) );
 		assertEquals( 5, GuideRules.pages( 5, GuideRules.GATE ) );
 	}
 
@@ -97,6 +106,13 @@ class GuideRulesTest {
 	@Test
 	void anOldCharacterWithACoreButNoDiveIsAtThePortal() {
 		assertEquals( GuideRules.PORTAL, GuideRules.step( GuideRules.migrate( 1, 1, true, true, 0 ) ) );
+	}
+
+	@Test
+	void anOldCharacterWithACoreButNoDiveStillHasToHearTheClass() {
+		boolean[] m = GuideRules.migrate( 1, 1, true, true, 0 );
+
+		assertEquals( false, m[GuideRules.CLASS] );
 	}
 
 	@Test

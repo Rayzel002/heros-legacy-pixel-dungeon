@@ -68,6 +68,7 @@ public class Guide {
 
 	//Unlocks the page of the current step if it is new, and flashes the journal button for it.
 	public static void refresh() {
+		TownNpc.refreshAlerts(); //Labyrinth: the "!" over the townspeople follows the guide state
 		int pages = GuideRules.pages( Labyrinth.guide.pages, step() );
 		if (pages == Labyrinth.guide.pages) return;
 		Labyrinth.guide.pages = pages;
@@ -80,7 +81,13 @@ public class Guide {
 		GuideState guide = Labyrinth.guide;
 		if (SanctuaryRules.isHub( Dungeon.depth, Dungeon.branch )) guide.reachedSanctuary = true;
 		if (SanctuaryRules.lairOf( Dungeon.depth, Dungeon.branch ) >= 0) guide.enteredLair = true;
-		if (Dungeon.depth > 0 && Labyrinth.start.sanctuaryDone) guide.tookPortal = true;
+		if (GuideRules.tookPortal( Labyrinth.start.sanctuaryDone, SanctuaryRules.lairOf( Dungeon.depth, Dungeon.branch ) >= 0 )) guide.tookPortal = true;
+		refresh();
+	}
+
+	//The keeper taught the class (he does so once the core is set).
+	public static void onClassTaught() {
+		Labyrinth.guide.taughtClass = true;
 		refresh();
 	}
 

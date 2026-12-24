@@ -86,6 +86,22 @@ class HornfatherStateTest {
 	}
 
 	@Test
+	void anOldSaveWithPillarCounterKeysStillLoads() {
+		Bundle bundle = new Bundle();
+		bundle.put( "hf_pillar_cells", new int[]{ 10, 11, 12 } );
+		bundle.put( "hf_pillar_hits", new int[]{ 1, 1 } );
+		bundle.put( "hf_raged", true );
+		HornfatherState loaded = new HornfatherState();
+		loaded.restoreFromBundle( bundle );
+		assertTrue( loaded.raged );
+		Bundle out = new Bundle();
+		loaded.storeInBundle( out );
+		assertFalse( out.contains( "hf_pillar_cells" ) );
+		assertFalse( out.contains( "hf_pillar_hits" ) );
+	}
+
+
+	@Test
 	void missingKeysRestoreAFreshState() {
 		HornfatherState loaded = new HornfatherState();
 		loaded.windUp( 5 );
@@ -96,5 +112,42 @@ class HornfatherStateTest {
 		assertEquals( 0, loaded.cooldown );
 		assertEquals( 0, loaded.backoffs );
 		assertFalse( loaded.raged );
+	}
+
+	@Test
+	void aFreshStateHasNoGiantDamage() {
+		HornfatherState state = new HornfatherState();
+		assertEquals( 0, state.giantDamage( 48 ) );
+		assertEquals( 0, state.giantDamage( 160 ) );
+	}
+
+	@Test
+	void giantDamageIsKeptPerGiant() {
+		HornfatherState state = new HornfatherState();
+		state.setGiantDamage( 48, 3 );
+		assertEquals( 3, state.giantDamage( 48 ) );
+		assertEquals( 0, state.giantDamage( 160 ) );
+	}
+
+	@Test
+	void giantDamageSurvivesABundleRoundTrip() {
+		HornfatherState state = new HornfatherState();
+		state.setGiantDamage( 48, 3 );
+		state.setGiantDamage( 160, 1 );
+		Bundle bundle = new Bundle();
+		state.storeInBundle( bundle );
+		HornfatherState loaded = new HornfatherState();
+		loaded.restoreFromBundle( bundle );
+		assertEquals( 3, loaded.giantDamage( 48 ) );
+		assertEquals( 1, loaded.giantDamage( 160 ) );
+		assertEquals( 0, loaded.giantDamage( 7 ) );
+	}
+
+	@Test
+	void missingGiantKeysRestoreNoDamage() {
+		HornfatherState loaded = new HornfatherState();
+		loaded.setGiantDamage( 48, 2 );
+		loaded.restoreFromBundle( new Bundle() );
+		assertEquals( 0, loaded.giantDamage( 48 ) );
 	}
 }

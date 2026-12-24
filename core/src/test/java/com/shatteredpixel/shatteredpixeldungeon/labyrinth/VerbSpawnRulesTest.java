@@ -282,13 +282,6 @@ class VerbSpawnRulesTest {
 	}
 
 	@Test
-	void snakesBannedOnFloorOneOfStagedRun() {
-		assertFalse( VerbSpawnRules.snakesAllowed( 1, true ) );
-		assertTrue( VerbSpawnRules.snakesAllowed( 2, true ) );
-		assertTrue( VerbSpawnRules.snakesAllowed( 1, false ) );
-	}
-
-	@Test
 	void ticksHeldBackUntilFloorFourOfStagedRun() {
 		assertFalse( VerbSpawnRules.ticksAllowed( 2, true ) );
 		assertFalse( VerbSpawnRules.ticksAllowed( 3, true ) );
@@ -348,14 +341,6 @@ class VerbSpawnRulesTest {
 	void stagedFloorTwoGetsNoBeetles() {
 		assertEquals( 0, VerbSpawnRules.beetlesWanted( 2, 500 ) );
 		assertEquals( 1, VerbSpawnRules.lampreysWanted( 2, 30 ) );
-	}
-
-	@Test
-	void respawnedSnakeBecomesRatOnlyWhenBanned() {
-		assertTrue( VerbSpawnRules.swapSnakeForRat( true, 1, true ) );
-		assertFalse( VerbSpawnRules.swapSnakeForRat( false, 1, true ) );
-		assertFalse( VerbSpawnRules.swapSnakeForRat( true, 2, true ) );
-		assertFalse( VerbSpawnRules.swapSnakeForRat( true, 1, false ) );
 	}
 
 	@Test

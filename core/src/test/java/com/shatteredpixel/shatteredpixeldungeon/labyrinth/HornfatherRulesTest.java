@@ -22,6 +22,7 @@
  */
 package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -138,24 +139,97 @@ class HornfatherRulesTest {
 		assertEquals( 6, HornfatherRules.defence( 6, false ) );
 	}
 
+	// ---- rotten clusters: one stump (cell) at a time ----
+
 	@Test
-	void pillarsOnlyCrackInRage() {
-		assertEquals( Terrain.STATUE, HornfatherRules.pillarAfterStun( Terrain.STATUE, false ) );
-		assertEquals( Terrain.STATUE_SP, HornfatherRules.pillarAfterStun( Terrain.STATUE_SP, false ) );
+	void aWholeClusterStumpCracksInPhaseOneAndSplitsInPhaseTwo() {
+		assertEquals( Terrain.STATUE_SP, HornfatherRules.clusterStumpAfterRam( Terrain.STATUE, false ) );
+		assertEquals( Terrain.EMPTY_DECO, HornfatherRules.clusterStumpAfterRam( Terrain.STATUE, true ) );
 	}
 
 	@Test
-	void ragedStunCracksAWholePillarThenBreaksIt() {
-		assertEquals( Terrain.STATUE_SP, HornfatherRules.pillarAfterStun( Terrain.STATUE, true ) );
-		assertEquals( Terrain.EMPTY_DECO, HornfatherRules.pillarAfterStun( Terrain.STATUE_SP, true ) );
+	void aCrackedClusterStumpSplitsInEitherPhase() {
+		assertEquals( Terrain.EMPTY_DECO, HornfatherRules.clusterStumpAfterRam( Terrain.STATUE_SP, false ) );
+		assertEquals( Terrain.EMPTY_DECO, HornfatherRules.clusterStumpAfterRam( Terrain.STATUE_SP, true ) );
 	}
 
 	@Test
-	void brokenPillarIsPassableAndOtherTerrainIsUntouched() {
-		int rubble = HornfatherRules.pillarAfterStun( Terrain.STATUE_SP, true );
+	void phaseOneRamReachesTheCrackPath() {
+		//not raged: the wall impact on a pillar is a PILLAR impact, it stuns, and the terrain changes
+		assertEquals( HornfatherRules.Impact.PILLAR, HornfatherRules.impact( MomentumRules.Outcome.WALL, HornfatherRules.isPillar( Terrain.STATUE ) ) );
+		assertTrue( HornfatherRules.stunTurns( HornfatherRules.Impact.PILLAR, false ) > 0 );
+		assertTrue( HornfatherRules.clusterStumpAfterRam( Terrain.STATUE, false ) != Terrain.STATUE );
+	}
+
+	@Test
+	void otherTerrainIsUntouched() {
+		assertEquals( Terrain.WALL, HornfatherRules.clusterStumpAfterRam( Terrain.WALL, true ) );
+		assertEquals( Terrain.EMPTY, HornfatherRules.clusterStumpAfterRam( Terrain.EMPTY, false ) );
+		assertEquals( Terrain.EMPTY_DECO, HornfatherRules.clusterStumpAfterRam( Terrain.EMPTY_DECO, true ) );
+		int rubble = HornfatherRules.clusterStumpAfterRam( Terrain.STATUE_SP, true );
 		assertTrue( ( Terrain.flags[rubble] & Terrain.PASSABLE ) != 0 );
 		assertFalse( ( Terrain.flags[rubble] & Terrain.SOLID ) != 0 );
-		assertEquals( Terrain.WALL, HornfatherRules.pillarAfterStun( Terrain.WALL, true ) );
-		assertEquals( Terrain.EMPTY, HornfatherRules.pillarAfterStun( Terrain.EMPTY, true ) );
+	}
+
+	// ---- giant stumps: damage points per whole giant ----
+
+	//Rams a giant that starts whole, one ram per entry (true = raged), and returns its terrain after each.
+	private static int[] ramGiant( boolean... raged ) {
+		int points = 0;
+		int terrain = Terrain.STATUE;
+		int[] after = new int[raged.length];
+		for (int i = 0; i < raged.length; i++) {
+			points = HornfatherRules.giantPoints( points, terrain ) + HornfatherRules.ramDamage( raged[i] );
+			terrain = HornfatherRules.giantTerrain( points );
+			after[i] = terrain;
+		}
+		return after;
+	}
+
+	@Test
+	void aPhaseOneRamIsOnePointAndARagedRamIsTwo() {
+		assertEquals( 1, HornfatherRules.ramDamage( false ) );
+		assertEquals( 2, HornfatherRules.ramDamage( true ) );
+	}
+
+	@Test
+	void aGiantCracksAtTwoPointsAndSplitsAtFour() {
+		assertEquals( Terrain.STATUE, HornfatherRules.giantTerrain( 0 ) );
+		assertEquals( Terrain.STATUE, HornfatherRules.giantTerrain( 1 ) );
+		assertEquals( Terrain.STATUE_SP, HornfatherRules.giantTerrain( 2 ) );
+		assertEquals( Terrain.STATUE_SP, HornfatherRules.giantTerrain( 3 ) );
+		assertEquals( Terrain.EMPTY_DECO, HornfatherRules.giantTerrain( 4 ) );
+		assertEquals( Terrain.EMPTY_DECO, HornfatherRules.giantTerrain( 9 ) );
+	}
+
+	@Test
+	void aGiantTakesFourPhaseOneRams() {
+		assertArrayEquals( new int[]{ Terrain.STATUE, Terrain.STATUE_SP, Terrain.STATUE_SP, Terrain.EMPTY_DECO },
+				ramGiant( false, false, false, false ) );
+	}
+
+	@Test
+	void aGiantTakesTwoRagedRams() {
+		assertArrayEquals( new int[]{ Terrain.STATUE_SP, Terrain.EMPTY_DECO }, ramGiant( true, true ) );
+	}
+
+	@Test
+	void twoPhaseOneRamsThenOneRagedRamSplitAGiant() {
+		assertArrayEquals( new int[]{ Terrain.STATUE, Terrain.STATUE_SP, Terrain.EMPTY_DECO }, ramGiant( false, false, true ) );
+	}
+
+	@Test
+	void onePhaseOneRamThenOneRagedRamOnlyCracksAGiant() {
+		assertArrayEquals( new int[]{ Terrain.STATUE, Terrain.STATUE_SP }, ramGiant( false, true ) );
+	}
+
+	@Test
+	void aGiantAlreadyCrackedOrSplitOnTheMapCountsAtLeastThatMuch() {
+		//an old save cracked by the whole-block rule holds no counter: the tiles say how hurt it is
+		assertEquals( 0, HornfatherRules.giantPoints( 0, Terrain.STATUE ) );
+		assertEquals( 1, HornfatherRules.giantPoints( 1, Terrain.STATUE ) );
+		assertEquals( 2, HornfatherRules.giantPoints( 0, Terrain.STATUE_SP ) );
+		assertEquals( 3, HornfatherRules.giantPoints( 3, Terrain.STATUE_SP ) );
+		assertEquals( 4, HornfatherRules.giantPoints( 0, Terrain.EMPTY_DECO ) );
 	}
 }

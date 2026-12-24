@@ -41,7 +41,7 @@ public class TerrainFeaturesTilemap extends DungeonTilemap {
 	private SparseArray<Trap> traps;
 
 	public TerrainFeaturesTilemap(SparseArray<Plant> plants, SparseArray<Trap> traps) {
-		super(Assets.Environment.TERRAIN_FEATURES);
+		super(com.shatteredpixel.shatteredpixeldungeon.labyrinth.GroveTiles.featuresTex()); //Labyrinth
 
 		this.plants = plants;
 		this.traps = traps;

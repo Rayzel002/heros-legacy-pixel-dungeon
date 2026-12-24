@@ -89,4 +89,32 @@ class GuildPrimerTest {
 		loaded.restoreFromBundle( new Bundle() );
 		assertEquals( 0, loaded.seenInOrder().length );
 	}
+
+	@Test
+	void soulPowerCardMarksOnce() {
+		GuildPrimer primer = new GuildPrimer();
+		assertTrue( primer.markSeen( Card.SOUL_POWER ) );
+		assertFalse( primer.markSeen( Card.SOUL_POWER ) );
+	}
+
+	@Test
+	void hasSeenReportsSoulPower() {
+		GuildPrimer primer = new GuildPrimer();
+		assertFalse( primer.hasSeen( Card.SOUL_POWER ) );
+		primer.markSeen( Card.SOUL_POWER );
+		assertTrue( primer.hasSeen( Card.SOUL_POWER ) );
+		assertFalse( primer.hasSeen( Card.HELD ) );
+		assertFalse( primer.hasSeen( null ) );
+	}
+
+	@Test
+	void soulPowerSurvivesRoundTrip() {
+		GuildPrimer primer = new GuildPrimer();
+		primer.markSeen( Card.SOUL_POWER );
+		Bundle bundle = new Bundle();
+		primer.storeInBundle( bundle );
+		GuildPrimer loaded = new GuildPrimer();
+		loaded.restoreFromBundle( bundle );
+		assertTrue( loaded.hasSeen( Card.SOUL_POWER ) );
+	}
 }

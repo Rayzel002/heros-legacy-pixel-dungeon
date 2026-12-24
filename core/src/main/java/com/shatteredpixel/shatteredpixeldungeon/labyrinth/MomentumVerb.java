@@ -25,6 +25,7 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
@@ -286,9 +287,11 @@ public class MomentumVerb {
 		return MomentumRules.OPEN;
 	}
 
-	//The hero's side and the monsters' side fight each other; neutral characters are only obstacles.
+	//The hero's side and the monsters' side fight each other (a raging monster fights anyone); neutral characters
+	//are only obstacles.
 	private static boolean hostile( Char self, Char other ) {
-		if (self.alignment == Char.Alignment.ENEMY) return other.alignment == Char.Alignment.ALLY;
-		return other.alignment == Char.Alignment.ENEMY;
+		boolean raging = self instanceof Mob && self.buff( Amok.class ) != null;
+		return MomentumRules.chargeTarget( self.alignment == Char.Alignment.ENEMY, raging,
+				other.alignment == Char.Alignment.ENEMY, other.alignment == Char.Alignment.ALLY );
 	}
 }

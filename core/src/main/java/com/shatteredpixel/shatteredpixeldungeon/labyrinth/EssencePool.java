@@ -32,7 +32,7 @@ public class EssencePool implements Bundlable {
 
 	public static final int TURNS_PER_POINT = 15;
 	private static final int BASE_MAX = 10;
-	private static final int PER_EXTRA_SLOT = 5;
+	public static final int PER_EXTRA_SLOT = 5;
 
 	private static final String POINTS = "pool_points";
 	private static final String PROGRESS = "pool_progress";

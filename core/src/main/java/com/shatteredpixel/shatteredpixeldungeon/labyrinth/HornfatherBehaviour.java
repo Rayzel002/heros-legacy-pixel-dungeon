@@ -225,7 +225,7 @@ public class HornfatherBehaviour implements BeastBehaviour {
 			wind( beast, HornfatherRules.Impact.HIT );
 			return;
 		}
-		boolean pillar = blocker >= 0 && (Dungeon.level.map[blocker] == Terrain.STATUE || Dungeon.level.map[blocker] == Terrain.STATUE_SP);
+		boolean pillar = blocker >= 0 && HornfatherRules.isPillar( Dungeon.level.map[blocker] );
 		HornfatherRules.Impact impact = HornfatherRules.impact( plan.outcome, pillar );
 		int stun = HornfatherRules.stunTurns( impact, state.raged );
 		if (impact == HornfatherRules.Impact.PILLAR || impact == HornfatherRules.Impact.WALL) {
@@ -252,18 +252,49 @@ public class HornfatherBehaviour implements BeastBehaviour {
 		}
 	}
 
-	//Once raged, each pillar stun cracks a whole pillar and then shatters a cracked one into passable rubble.
+	//Two pillar kinds (lair 0's layout says which). A giant stump takes damage points as a whole (1 a ram, 2 once
+	//raged) and all four cells crack at 2 and split at 4. A rotten cluster breaks stump by stump: only the cell
+	//hit changes. One log line per change; a ram that changes nothing still chips the stump.
 	private void crackPillar( SacredBeast beast, int cell ) {
-		int before = Dungeon.level.map[cell];
-		int after = HornfatherRules.pillarAfterStun( before, state.raged );
-		if (after == before) return;
-		Level.set( cell, after );
-		GameScene.updateMap( cell );
-		Dungeon.observe();
-		boolean seen = Dungeon.level.heroFOV[cell];
-		if (seen) {
-			CellEmitter.get( cell ).burst( Speck.factory( Speck.ROCK ), after == Terrain.STATUE_SP ? 4 : 10 );
-			GLog.w( Messages.get( this, after == Terrain.STATUE_SP ? "crack" : "shatter" ) );
+		int lair = Dungeon.level instanceof LairLevel ? ( (LairLevel) Dungeon.level ).lair() : -1;
+		int[] giant = SanctuaryLayout.giantCells( lair, cell );
+		if (giant.length > 0) {
+			ramGiant( giant, cell );
+		} else {
+			breakStumps( new int[]{ cell }, HornfatherRules.clusterStumpAfterRam( Dungeon.level.map[cell], state.raged ), cell );
 		}
+	}
+
+	private void ramGiant( int[] giant, int hit ) {
+		int topLeft = giant[0];
+		int points = HornfatherRules.giantPoints( state.giantDamage( topLeft ), Dungeon.level.map[topLeft] )
+				+ HornfatherRules.ramDamage( state.raged );
+		state.setGiantDamage( topLeft, points );
+		breakStumps( giant, HornfatherRules.giantTerrain( points ), hit );
+	}
+
+	//Sets every pillar cell of the group that is not already as broken to the new terrain; chips the hit cell when
+	//nothing changed.
+	private void breakStumps( int[] cells, int after, int hit ) {
+		boolean changed = false;
+		for (int c : cells) {
+			if (!HornfatherRules.isPillar( Dungeon.level.map[c] ) || Dungeon.level.map[c] == after) continue;
+			if (Dungeon.level.map[c] == Terrain.STATUE_SP && after == Terrain.STATUE) continue;
+			Level.set( c, after );
+			GameScene.updateMap( c );
+			changed = true;
+		}
+		if (!changed) {
+			if (Dungeon.level.heroFOV[hit]) CellEmitter.get( hit ).burst( Speck.factory( Speck.ROCK ), 2 );
+			return;
+		}
+		Dungeon.observe();
+		boolean seen = false;
+		for (int c : cells) {
+			if (!Dungeon.level.heroFOV[c]) continue;
+			seen = true;
+			CellEmitter.get( c ).burst( Speck.factory( Speck.ROCK ), after == Terrain.STATUE_SP ? 4 : 10 );
+		}
+		if (seen) GLog.w( Messages.get( this, after == Terrain.STATUE_SP ? "crack" : "shatter" ) );
 	}
 }

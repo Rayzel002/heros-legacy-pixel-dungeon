@@ -36,7 +36,9 @@ public class GuideState implements Bundlable {
 	private static final String TALKED_CLERK = "talked_clerk";
 	private static final String ENTERED_LAIR = "entered_lair";
 	private static final String TOOK_PORTAL = "took_portal";
+	private static final String TAUGHT_CLASS = "taught_class";
 	private static final String PAGES = "pages";
+	private static final String MENTOR_TOLD = "mentor_told";
 	//set once saved without the old gear page; an older save has pages counted from the gear page
 	private static final String NO_GEAR_PAGE = "no_gear_page";
 
@@ -44,12 +46,15 @@ public class GuideState implements Bundlable {
 	public boolean talkedClerk = false;
 	public boolean enteredLair = false;
 	public boolean tookPortal = false;
+	public boolean taughtClass = false;
 	//guide pages unlocked, at least the first
 	public int pages = 1;
+	//the last guide step the mentor told the hero about (-1 for none); he shows a "!" while the step is ahead of it
+	public int mentorTold = -1;
 
 	//The milestones in GuideRules order; the beast and the core are live facts the caller passes in.
 	public boolean[] milestones( boolean killedBeast, boolean hasCore ) {
-		return new boolean[]{ reachedSanctuary, talkedClerk, enteredLair, killedBeast, hasCore, tookPortal };
+		return new boolean[]{ reachedSanctuary, talkedClerk, enteredLair, killedBeast, hasCore, tookPortal, taughtClass };
 	}
 
 	//Reads the saved state. A save without it takes the given migrated milestones (GuideRules.migrate).
@@ -62,7 +67,10 @@ public class GuideState implements Bundlable {
 			state.talkedClerk = migrated[GuideRules.CLERK];
 			state.enteredLair = migrated[GuideRules.LAIR];
 			state.tookPortal = migrated[GuideRules.PORTAL];
-			state.pages = GuideRules.pages( 1, GuideRules.step( migrated ) );
+			state.taughtClass = migrated[GuideRules.CLASS];
+			int step = GuideRules.step( migrated );
+			state.pages = GuideRules.pages( 1, step );
+			state.mentorTold = step == 0 ? -1 : step;
 		}
 		return state;
 	}
@@ -73,7 +81,9 @@ public class GuideState implements Bundlable {
 		bundle.put( TALKED_CLERK, talkedClerk );
 		bundle.put( ENTERED_LAIR, enteredLair );
 		bundle.put( TOOK_PORTAL, tookPortal );
+		bundle.put( TAUGHT_CLASS, taughtClass );
 		bundle.put( PAGES, pages );
+		bundle.put( MENTOR_TOLD, mentorTold );
 		bundle.put( NO_GEAR_PAGE, true );
 	}
 
@@ -83,6 +93,10 @@ public class GuideState implements Bundlable {
 		talkedClerk = bundle.getBoolean( TALKED_CLERK );
 		enteredLair = bundle.getBoolean( ENTERED_LAIR );
 		tookPortal = bundle.getBoolean( TOOK_PORTAL );
+		//a save from before the class talk has had it when it had already left by the portal
+		taughtClass = bundle.contains( TAUGHT_CLASS ) ? bundle.getBoolean( TAUGHT_CLASS ) : tookPortal;
+		//a save from before the mark was kept has the mentor silent until a new step comes
+		mentorTold = bundle.contains( MENTOR_TOLD ) ? bundle.getInt( MENTOR_TOLD ) : GuideRules.DONE;
 		int saved = bundle.contains( PAGES ) ? bundle.getInt( PAGES ) : 1;
 		if (!bundle.getBoolean( NO_GEAR_PAGE )) saved--;
 		pages = Math.min( GuideRules.PAGES, Math.max( 1, saved ) );

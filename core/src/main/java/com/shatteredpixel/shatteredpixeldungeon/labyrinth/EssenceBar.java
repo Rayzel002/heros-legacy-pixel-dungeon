@@ -26,15 +26,9 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 
-import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
-import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.watabou.noosa.Image;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.RectF;
@@ -42,12 +36,10 @@ import com.watabou.utils.RectF;
 import java.util.ArrayList;
 import java.util.List;
 
-//The essence bar on the screen edge: a Soul Power bottle whose fill shows the points, with the numbers beside it
-//(a tap opens the details window), then a button per active. Rebuilt only when its signature changes, never every frame.
+//The essence bar on the screen edge: a button per active (soul power itself lives in the status pane, SoulPowerBar).
+//Rebuilt only when its signature changes, never every frame.
 public class EssenceBar extends Component {
 
-	private IconButton bottle;
-	private RenderedTextBlock points;
 	private final List<EssenceBarButton> buttons = new ArrayList<EssenceBarButton>();
 	private final boolean flipped;
 	private final EssenceBarModel.Key key = new EssenceBarModel.Key();
@@ -67,34 +59,13 @@ public class EssenceBar extends Component {
 		bar.camera = PixelScene.uiCamera;
 		float width = EssenceBarLayout.PILL_WIDTH;
 		float x = EssenceBarLayout.xFor( flip, PixelScene.uiCamera.width, insets.left, insets.right, width );
-		bar.setRect( x, EssenceBarLayout.topFor( SPDSettings.interfaceSize(), flip ), width, EssenceBarLayout.PILL_HEIGHT );
+		bar.setRect( x, EssenceBarLayout.topFor( SPDSettings.interfaceSize(), flip ), width, EssenceBarLayout.ICON_SIZE );
 		Game.scene().add( bar );
 		bar.refresh();
 	}
 
 	@Override
-	protected void createChildren() {
-		bottle = new IconButton( new Image( Assets.Custom.ITEMS_CUSTOM ) ) {
-			@Override
-			protected void onClick() {
-				if (!GameScene.showingWindow() && Dungeon.hero != null) GameScene.show( new WndEssences() );
-			}
-		};
-		bottle.icon().frame( ItemSpriteSheet.getFrame( ItemSpriteSheet.CUST + EssenceIcons.BOTTLE_ROW ) );
-		add( bottle );
-		points = PixelScene.renderTextBlock( "", 5 );
-		add( points );
-	}
-
-	@Override
 	protected void layout() {
-		if (bottle == null || points == null) return;
-		float bottleX = EssenceBarLayout.iconX( flipped, x, width, 0 );
-		bottle.setRect( bottleX, y, EssenceBarLayout.ICON_SIZE, EssenceBarLayout.PILL_HEIGHT );
-		float textX = flipped ? bottleX - EssenceBarLayout.GAP - points.width()
-				: bottleX + EssenceBarLayout.ICON_SIZE + EssenceBarLayout.GAP;
-		points.setPos( textX, y + ( EssenceBarLayout.PILL_HEIGHT - points.height() ) / 2f );
-		PixelScene.align( points );
 		float limit = EssenceBarLayout.bottomLimit( PixelScene.uiCamera.height, interfaceSize );
 		int perColumn = EssenceBarLayout.maxIcons( y, limit );
 		for (int i = 0; i < buttons.size(); i++) {
@@ -123,8 +94,6 @@ public class EssenceBar extends Component {
 		boolean ready = hero.ready && hero.isAlive();
 		boolean instantUsed = !EssenceActives.instantAllowed();
 		if (!key.update( Labyrinth.essences, points, max, Dungeon.depth, ready, holding, origin, throwable, instantUsed )) return;
-		bottle.icon().frame( ItemSpriteSheet.getFrame( ItemSpriteSheet.CUST + EssenceIcons.bottleFrame( points, max ) ) );
-		this.points.text( Messages.get( this, "pill", points, max ) );
 		layout();
 		rebuild( EssenceBarModel.entries( Labyrinth.essences, points, Dungeon.depth, ready, holding, origin, throwable, instantUsed ) );
 	}

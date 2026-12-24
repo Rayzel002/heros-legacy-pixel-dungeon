@@ -41,8 +41,9 @@ public class RoofSnowTilemap extends CustomTilemap {
 	@Override
 	public Tilemap create() {
 		Tilemap v = super.create();
-		//the sheet is 4 tiles wide; a negative entry draws nothing
-		v.map( RoofSnowRules.pick( Dungeon.seed ), RoofSnowRules.VARIANTS );
+		//map() takes the width of the MAP, not of the sheet: one entry per town cell, a negative entry draws nothing.
+		//(Passing the sheet's 4 columns laid the picks out 4 cells wide, far below the town, so no snow ever showed.)
+		v.map( RoofSnowRules.pick( Dungeon.seed ), TownLayout.WIDTH );
 		return v;
 	}
 }

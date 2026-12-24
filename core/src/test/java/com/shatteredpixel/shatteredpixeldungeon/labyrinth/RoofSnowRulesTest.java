@@ -51,8 +51,7 @@ class RoofSnowRulesTest {
 				int x = h[0] + i;
 				if (i != h[3]) expect.add( x + "," + h[2] );
 				expect.add( x + "," + ( h[2] + 1 ) );
-				expect.add( x + "," + ( h[2] + 2 ) );
-				expect.add( x + "," + ( h[2] + 3 ) );
+				expect.add( x + "," + ( h[2] + 2 ) );   //north, ridge, eave: no body row under two storeys of wall
 			}
 		}
 		assertEquals( expect, cellSet() );
@@ -63,7 +62,7 @@ class RoofSnowRulesTest {
 	void theKindOfACellFollowsItsRowInTheHouse() {
 		for (int[] c : RoofSnowRules.cells()) {
 			int top = c[1] < 12 ? 8 : 18;
-			assertEquals( c[1] - top, c[2] );
+			assertEquals( new int[]{ 0, 1, 3 }[c[1] - top], c[2] );
 		}
 	}
 
@@ -124,6 +123,7 @@ class RoofSnowRulesTest {
 		}
 		double[] chance = { 0.3, 0.4, 0.3, 0.4 };
 		for (int k = 0; k < 4; k++) {
+			if (total[k] == 0) continue;   //no body rows on the current houses
 			double rate = taken[k] / (double) total[k];
 			assertTrue( rate > chance[k] * 0.6 && rate <= chance[k] + 0.02, "kind " + k + " rate " + rate );
 		}

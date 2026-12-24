@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster;
 
 import org.junit.jupiter.api.Test;
 
@@ -44,6 +45,11 @@ class SanctuaryLayoutTest {
 				|| tile == Terrain.DOOR;
 	}
 
+	//The hall has props that block (CUSTOM_DECO) and stair cells that do not (CUSTOM_DECO_EMPTY): use the flags.
+	private static boolean hubPassable( int tile ) {
+		return ( Terrain.flags[tile] & Terrain.PASSABLE ) != 0;
+	}
+
 	private static Set<Integer> reachableFromEntrance() {
 		int[] tiles = SanctuaryLayout.tiles();
 		int w = SanctuaryLayout.WIDTH;
@@ -56,7 +62,7 @@ class SanctuaryLayoutTest {
 			int cell = queue.poll();
 			for (int step : steps) {
 				int next = cell + step;
-				if (next < 0 || next >= tiles.length || seen.contains( next ) || !walkable( tiles[next] )) continue;
+				if (next < 0 || next >= tiles.length || seen.contains( next ) || !hubPassable( tiles[next] )) continue;
 				//no wrapping across a row edge
 				if (Math.abs( step ) == 1 && next / w != cell / w) continue;
 				seen.add( next );
@@ -124,70 +130,32 @@ class SanctuaryLayoutTest {
 		int[] tiles = SanctuaryLayout.tiles();
 		int w = SanctuaryLayout.WIDTH, h = SanctuaryLayout.HEIGHT;
 		for (int x = 0; x < w; x++) {
-			assertEquals( Terrain.WALL, tiles[x] );
-			assertEquals( Terrain.WALL, tiles[(h - 1) * w + x] );
+			assertTrue( tiles[x] == Terrain.WALL || tiles[x] == Terrain.WALL_DECO );
+			assertTrue( tiles[(h - 1) * w + x] == Terrain.WALL || tiles[(h - 1) * w + x] == Terrain.WALL_DECO );
 		}
 	}
 
 	@Test
-	void arrivalCellIsOpenGroundDirectlyAboveTheEntrance() {
-		int cell = SanctuaryLayout.arrivalCell();
-
-		assertEquals( Terrain.EMPTY, SanctuaryLayout.tiles()[cell] );
-		assertEquals( SanctuaryLayout.entranceCell() - SanctuaryLayout.WIDTH, cell );
-	}
-
-	@Test
-	void hubIsATallNaveThatFitsAPhone() {
-		assertTrue( SanctuaryLayout.WIDTH >= 9 && SanctuaryLayout.WIDTH <= 11, "width " + SanctuaryLayout.WIDTH );
-		assertTrue( SanctuaryLayout.HEIGHT >= 20 && SanctuaryLayout.HEIGHT <= 24, "height " + SanctuaryLayout.HEIGHT );
-	}
-
-	@Test
-	void entranceIsAtTheBottomCentreInsideTheBorder() {
+	void keeperStandsBesideTheArrivalCellOffTheStraightPathUp() {
 		int w = SanctuaryLayout.WIDTH;
-		int entrance = SanctuaryLayout.entranceCell();
+		int keeper = SanctuaryLayout.keeperCell();
+		int arrival = SanctuaryLayout.arrivalCell();
 
-		assertEquals( w / 2, entrance % w );
-		assertEquals( SanctuaryLayout.HEIGHT - 2, entrance / w );
-		//the arrival cell is the lowest open ground of the nave
-		assertEquals( SanctuaryLayout.HEIGHT - 3, SanctuaryLayout.arrivalCell() / w );
+		assertEquals( 1, Math.abs( keeper - arrival ), "next to the arrival, same row" );
+		assertEquals( arrival / w, keeper / w );
+		assertNotEquals( w / 2, keeper % w, "the middle column is the way up" );
 	}
 
 	@Test
-	void gatesSitInTheSideWallsInPairsAtRisingHeights() {
-		int w = SanctuaryLayout.WIDTH;
-		int[] tiles = SanctuaryLayout.tiles();
-		for (int lair = 0; lair < SanctuaryRules.LAIRS; lair++) {
-			int cell = SanctuaryLayout.gateCell( lair );
-			int x = cell % w, y = cell / w;
-			boolean left = lair % 2 == 0;
-			//a niche one step inside the border (never on it), walled behind
-			assertEquals( left ? 1 : w - 2, x, "gate " + lair + " side" );
-			assertEquals( Terrain.WALL, tiles[y * w + ( left ? 0 : w - 1 )] );
-			//the pair shares a height, and each pair is higher than the last
-			int partner = SanctuaryLayout.gateCell( lair ^ 1 );
-			assertEquals( y, partner / w, "pair " + lair );
-			if (lair >= 2) assertTrue( y < SanctuaryLayout.gateCell( lair - 2 ) / w, "gate " + lair + " rises" );
-			//walls above and below the niche
-			assertEquals( Terrain.WALL, tiles[cell - w] );
-			assertEquals( Terrain.WALL, tiles[cell + w] );
+	void topOfTheNaveHoldsNoNpcMarker() {
+		for (int cell = 0; cell < SanctuaryLayout.tiles().length; cell++) {
+			if (cell != SanctuaryLayout.keeperCell()) continue;
+			assertTrue( cell / SanctuaryLayout.WIDTH > SanctuaryLayout.HEIGHT / 2 );
 		}
 	}
 
 	@Test
-	void clerkStandsAtTheTopCentreAboveEveryGate() {
-		int w = SanctuaryLayout.WIDTH;
-		int clerk = SanctuaryLayout.clerkCell();
-
-		assertEquals( w / 2, clerk % w );
-		for (int lair = 0; lair < SanctuaryRules.LAIRS; lair++) {
-			assertTrue( clerk / w < SanctuaryLayout.gateCell( lair ) / w );
-		}
-	}
-
-	@Test
-	void everyGateAndTheClerkCanBeReachedFromTheArrivalCell() {
+	void everyGateAndTheKeeperCanBeReachedFromTheArrivalCell() {
 		int[] tiles = SanctuaryLayout.tiles();
 		int w = SanctuaryLayout.WIDTH;
 		Set<Integer> seen = new HashSet<>();
@@ -199,7 +167,7 @@ class SanctuaryLayoutTest {
 			int cell = queue.poll();
 			for (int step : steps) {
 				int next = cell + step;
-				if (next < 0 || next >= tiles.length || seen.contains( next ) || !walkable( tiles[next] )) continue;
+				if (next < 0 || next >= tiles.length || seen.contains( next ) || !hubPassable( tiles[next] )) continue;
 				if (Math.abs( step ) == 1 && next / w != cell / w) continue;
 				seen.add( next );
 				queue.add( next );
@@ -208,7 +176,7 @@ class SanctuaryLayoutTest {
 		for (int lair = 0; lair < SanctuaryRules.LAIRS; lair++) {
 			assertTrue( seen.contains( SanctuaryLayout.gateCell( lair ) ), "gate " + lair );
 		}
-		assertTrue( seen.contains( SanctuaryLayout.clerkCell() ) );
+		assertTrue( seen.contains( SanctuaryLayout.keeperCell() ) );
 		assertTrue( seen.contains( SanctuaryLayout.entranceCell() ) );
 	}
 
@@ -219,8 +187,8 @@ class SanctuaryLayoutTest {
 	}
 
 	@Test
-	void clerkStandsOnOpenGroundReachableFromTheEntrance() {
-		int cell = SanctuaryLayout.clerkCell();
+	void keeperStandsOnOpenGroundReachableFromTheEntrance() {
+		int cell = SanctuaryLayout.keeperCell();
 
 		assertEquals( Terrain.EMPTY, SanctuaryLayout.tiles()[cell] );
 		assertTrue( reachableFromEntrance().contains( cell ) );
@@ -291,7 +259,7 @@ class SanctuaryLayoutTest {
 			for (int cell : SanctuaryLayout.descendantCells( lair )) {
 				assertTrue( cells.add( cell ), "cell repeats in lair " + lair );
 			}
-			assertEquals( lair == 0 ? 3 : 4, cells.size() );
+			assertEquals( lair == 0 ? 5 : 4, cells.size() );
 			Set<Integer> reachable = lairReachable( lair, true );
 			for (int cell : cells) {
 				assertEquals( Terrain.EMPTY, SanctuaryLayout.lairTiles( lair )[cell] );
@@ -371,29 +339,97 @@ class SanctuaryLayoutTest {
 		assertTrue( open.contains( SanctuaryLayout.beastCell( 0 ) ) );
 	}
 
+	//Grove floor the beast can charge across: bare ground or leaf litter.
+	private static boolean groveFloor( int tile ) {
+		return tile == Terrain.EMPTY || tile == Terrain.GRASS;
+	}
+
+	private static boolean wallish( int tile ) {
+		return tile == Terrain.WALL || tile == Terrain.WALL_DECO;
+	}
+
 	@Test
-	void quarryPillarsAreFourTwoByTwoBlocksWithFreeRings() {
+	void beastRoomIsRound() {
 		int[] tiles = SanctuaryLayout.lairTiles( 0 );
+		int[] widths = { 5, 9, 11, 11, 13, 13, 13, 13, 13, 11, 11, 9, 5 };
+		for (int y = 1; y <= 13; y++) {
+			int first = -1, last = -1;
+			for (int x = 0; x < W; x++) {
+				if (wallish( tiles[cell( x, y )] )) continue;
+				if (first < 0) first = x;
+				last = x;
+			}
+			assertEquals( widths[y - 1], last - first + 1, "row " + y );
+			assertEquals( W - 1, first + last, "row " + y + " is centred on x=7" );
+		}
+	}
+
+	@Test
+	void grovePillarsHaveWalkableRings() {
+		int[] tiles = SanctuaryLayout.lairTiles( 0 );
+		int beast = SanctuaryLayout.beastCell( 0 );
 		int statues = 0;
 		int blocks = 0;
 		for (int i = 0; i < tiles.length; i++) {
-			if (tiles[i] != Terrain.STATUE) continue;
+			if (!HornfatherRules.isPillar( tiles[i] )) continue;
 			statues++;
 			int x = i % W, y = i / W;
-			if (tiles[cell( x - 1, y )] == Terrain.STATUE || tiles[cell( x, y - 1 )] == Terrain.STATUE) continue;
+			if (HornfatherRules.isPillar( tiles[cell( x - 1, y )] ) || HornfatherRules.isPillar( tiles[cell( x, y - 1 )] )) continue;
 			blocks++;
-			assertEquals( Terrain.STATUE, tiles[cell( x + 1, y )] );
-			assertEquals( Terrain.STATUE, tiles[cell( x, y + 1 )] );
-			assertEquals( Terrain.STATUE, tiles[cell( x + 1, y + 1 )] );
+			assertTrue( HornfatherRules.isPillar( tiles[cell( x + 1, y )] ) );
+			assertTrue( HornfatherRules.isPillar( tiles[cell( x, y + 1 )] ) );
+			assertTrue( HornfatherRules.isPillar( tiles[cell( x + 1, y + 1 )] ) );
+			//the one walled ring corner points away from the beast
+			int cx = beast % W < x ? x + 2 : x - 1;
+			int cy = beast / W < y ? y + 2 : y - 1;
+			Set<Integer> ring = new HashSet<>();
 			for (int rx = x - 1; rx <= x + 2; rx++) {
 				for (int ry = y - 1; ry <= y + 2; ry++) {
 					if (rx >= x && rx <= x + 1 && ry >= y && ry <= y + 1) continue;
-					assertEquals( Terrain.EMPTY, tiles[cell( rx, ry )], "ring of the pillar at " + x + "," + y );
+					int t = tiles[cell( rx, ry )];
+					if (rx == cx && ry == cy) {
+						assertTrue( wallish( t ), "outer corner of the pillar at " + x + "," + y );
+					} else {
+						assertTrue( groveFloor( t ), "ring of the pillar at " + x + "," + y + ": " + rx + "," + ry );
+						ring.add( cell( rx, ry ) );
+					}
 				}
 			}
+			//the hero can still walk all the way round, cutting the missing corner with a diagonal step
+			Set<Integer> seen = new HashSet<>();
+			ArrayDeque<Integer> queue = new ArrayDeque<>();
+			int start = ring.iterator().next();
+			seen.add( start );
+			queue.add( start );
+			while (!queue.isEmpty()) {
+				int c = queue.poll();
+				for (int dx = -1; dx <= 1; dx++) {
+					for (int dy = -1; dy <= 1; dy++) {
+						int n = cell( c % W + dx, c / W + dy );
+						if (ring.contains( n ) && seen.add( n )) queue.add( n );
+					}
+				}
+			}
+			assertEquals( ring.size(), seen.size(), "ring of the pillar at " + x + "," + y + " is connected" );
 		}
 		assertEquals( 4, blocks );
 		assertEquals( 16, statues );
+	}
+
+	@Test
+	void beastLanesKeepTheirLengths() {
+		int[] tiles = SanctuaryLayout.lairTiles( 0 );
+		int beast = SanctuaryLayout.beastCell( 0 );
+		int[][] lanes = { { 0, -1, 6 }, { 1, 0, 6 }, { -1, 0, 6 }, { 0, 1, 4 } };
+		for (int[] lane : lanes) {
+			int x = beast % W, y = beast / W, steps = 0;
+			while (groveFloor( tiles[cell( x + lane[0], y + lane[1] )] )) {
+				x += lane[0];
+				y += lane[1];
+				steps++;
+			}
+			assertEquals( lane[2], steps, "lane " + lane[0] + "," + lane[1] );
+		}
 	}
 
 	@Test
@@ -407,11 +443,212 @@ class SanctuaryLayoutTest {
 					x += dx;
 					y += dy;
 					steps++;
-				} while (tiles[cell( x, y )] == Terrain.EMPTY);
-				assertEquals( Terrain.STATUE, tiles[cell( x, y )], "diagonal " + dx + "," + dy );
+				} while (groveFloor( tiles[cell( x, y )] ));
+				assertTrue( HornfatherRules.isPillar( tiles[cell( x, y )] ), "diagonal " + dx + "," + dy );
 				assertEquals( 3, steps );
 			}
 		}
+	}
+
+	@Test
+	void wallDecoOnlyOnFaces() {
+		int[] tiles = SanctuaryLayout.lairTiles( 0 );
+		int faces = 0, deco = 0;
+		for (int i = 0; i + W < tiles.length; i++) {
+			boolean face = wallish( tiles[i] ) && !wallish( tiles[i + W] );
+			if (face && tiles[i + W] != Terrain.LOCKED_DOOR && tiles[i + W] != Terrain.ENTRANCE) faces++;
+			if (tiles[i] != Terrain.WALL_DECO) continue;
+			deco++;
+			assertTrue( face, "wall deco off a face at " + i % W + "," + i / W );
+		}
+		for (int i = tiles.length - W; i < tiles.length; i++) assertNotEquals( Terrain.WALL_DECO, tiles[i] );
+		//the portal site stays plain wall
+		assertEquals( Terrain.WALL, tiles[cell( 6, 0 )] );
+		assertEquals( Terrain.WALL, tiles[cell( 7, 0 )] );
+		assertTrue( deco * 100 >= faces * 20 && deco * 100 <= faces * 40, deco + " of " + faces + " faces" );
+	}
+
+	private static final int[][] LITTER = { { 6, 5 }, { 7, 5 }, { 5, 6 }, { 6, 6 }, { 5, 7 },
+			{ 9, 8 }, { 7, 9 }, { 8, 9 }, { 9, 9 }, { 8, 10 }, { 5, 12 }, { 6, 12 } };
+	private static final int[][] FERNS = { { 10, 21 }, { 11, 21 } };
+
+	@Test
+	void groveSymbolsMapToTerrain() {
+		int[] tiles = SanctuaryLayout.lairTiles( 0 );
+		for (int[] c : LITTER) assertEquals( Terrain.GRASS, tiles[cell( c[0], c[1] )], "litter " + c[0] + "," + c[1] );
+		for (int[] c : FERNS) assertEquals( Terrain.HIGH_GRASS, tiles[cell( c[0], c[1] )], "fern " + c[0] + "," + c[1] );
+		int beastRoomLitter = 0, ferns = 0;
+		for (int i = 0; i < tiles.length; i++) {
+			if (tiles[i] == Terrain.GRASS && SanctuaryLayout.inBeastRoom( 0, i )) beastRoomLitter++;
+			if (tiles[i] == Terrain.HIGH_GRASS) ferns++;
+		}
+		assertEquals( LITTER.length, beastRoomLitter );
+		assertEquals( FERNS.length, ferns );
+		//other lairs keep their plain template
+		for (int lair = 1; lair < SanctuaryRules.LAIRS; lair++) {
+			for (int t : SanctuaryLayout.lairTiles( lair )) {
+				assertNotEquals( Terrain.GRASS, t );
+				assertNotEquals( Terrain.HIGH_GRASS, t );
+				assertNotEquals( Terrain.WALL_DECO, t );
+			}
+		}
+	}
+
+	@Test
+	void decorStaysOffFightCells() {
+		int[] tiles = SanctuaryLayout.lairTiles( 0 );
+		int door = SanctuaryLayout.lockedDoorCell( 0 );
+		for (int i = 0; i < door; i++) assertNotEquals( Terrain.HIGH_GRASS, tiles[i], "fern in the beast room" );
+		Set<Integer> fight = new HashSet<>();
+		fight.add( SanctuaryLayout.beastCell( 0 ) );
+		for (int c : SanctuaryLayout.descendantCells( 0 )) fight.add( c );
+		fight.add( SanctuaryLayout.barbarianCell( 0 ) );
+		fight.add( SanctuaryLayout.sacredItemCell( 0 ) );
+		fight.add( SanctuaryLayout.lairEntranceCell( 0 ) - W );
+		for (int t = 1; t <= 6; t++) {
+			fight.add( cell( 4 + t, 16 + t ) );
+			fight.add( cell( 10 - t, 16 + t ) );
+		}
+		//the corner beetles' lines to the originals
+		fight.add( cell( 3, 17 ) );
+		fight.add( cell( 2, 18 ) );
+		fight.add( cell( 11, 17 ) );
+		fight.add( cell( 12, 18 ) );
+		for (int c : fight) {
+			int t = tiles[c];
+			assertTrue( t == Terrain.EMPTY || t == Terrain.WALL || t == Terrain.ENTRANCE,
+					"decor on fight cell " + c % W + "," + c / W );
+		}
+	}
+
+	@Test
+	void fernsHideNoBeetle() {
+		int[] tiles = SanctuaryLayout.lairTiles( 0 );
+		boolean[] blocking = new boolean[tiles.length];
+		for (int i = 0; i < tiles.length; i++) {
+			int t = tiles[i];
+			blocking[i] = wallish( t ) || t == Terrain.LOCKED_DOOR || t == Terrain.ENTRANCE || t == Terrain.STATUE
+					|| t == Terrain.HIGH_GRASS;
+		}
+		for (int[] from : new int[][]{ { 7, 21 }, { 7, 19 }, { 7, 15 } }) {
+			boolean[] fov = new boolean[tiles.length];
+			ShadowCaster.castShadow( from[0], from[1], W, fov, blocking, 8 );
+			for (int beetle : SanctuaryLayout.descendantCells( 0 )) {
+				assertTrue( fov[beetle], "beetle " + beetle % W + "," + beetle / W + " hidden from " + from[0] + "," + from[1] );
+			}
+		}
+	}
+
+	// ---- two pillar kinds: giant stumps (NW, SE) and rotten clusters (NE, SW) ----
+
+	private static final int[][] GIANTS = { { 3, 3 }, { 10, 10 } };
+	private static final int[][] CLUSTERS = { { 10, 3 }, { 3, 10 } };
+
+	@Test
+	void theNorthWestAndSouthEastPillarsAreGiants() {
+		for (int[] g : GIANTS) {
+			int topLeft = cell( g[0], g[1] );
+			for (int dy = 0; dy <= 1; dy++) {
+				for (int dx = 0; dx <= 1; dx++) {
+					int c = cell( g[0] + dx, g[1] + dy );
+					assertEquals( topLeft, SanctuaryLayout.giantTopLeft( 0, c ), "giant cell " + c % W + "," + c / W );
+					assertArrayEquals( new int[]{ topLeft, topLeft + 1, topLeft + W, topLeft + W + 1 },
+							SanctuaryLayout.giantCells( 0, c ) );
+				}
+			}
+		}
+	}
+
+	@Test
+	void clusterAndFloorCellsAreNoGiant() {
+		for (int[] k : CLUSTERS) {
+			for (int dy = 0; dy <= 1; dy++) {
+				for (int dx = 0; dx <= 1; dx++) {
+					int c = cell( k[0] + dx, k[1] + dy );
+					assertEquals( -1, SanctuaryLayout.giantTopLeft( 0, c ) );
+					assertEquals( 0, SanctuaryLayout.giantCells( 0, c ).length );
+				}
+			}
+		}
+		assertEquals( -1, SanctuaryLayout.giantTopLeft( 0, SanctuaryLayout.beastCell( 0 ) ) );
+		assertEquals( -1, SanctuaryLayout.giantTopLeft( 0, cell( 2, 3 ) ) );
+		assertEquals( -1, SanctuaryLayout.giantTopLeft( 0, -1 ) );
+		assertEquals( -1, SanctuaryLayout.giantTopLeft( 0, 100000 ) );
+		//the other lairs have no giants, even on the cells of lair 0's giants
+		for (int lair = 1; lair < SanctuaryRules.LAIRS; lair++) {
+			for (int c = 0; c < SanctuaryLayout.lairTiles( lair ).length; c++) {
+				assertEquals( -1, SanctuaryLayout.giantTopLeft( lair, c ) );
+			}
+		}
+		assertEquals( -1, SanctuaryLayout.giantTopLeft( -1, cell( 3, 3 ) ) );
+	}
+
+	@Test
+	void theGiantsListHoldsBothTopLeftCells() {
+		assertArrayEquals( new int[]{ cell( 3, 3 ), cell( 10, 10 ) }, SanctuaryLayout.giantTopLefts( 0 ) );
+		for (int lair = 1; lair < SanctuaryRules.LAIRS; lair++) assertEquals( 0, SanctuaryLayout.giantTopLefts( lair ).length );
+	}
+
+	@Test
+	void giantsStartWhole() {
+		int[] tiles = SanctuaryLayout.lairTiles( 0 );
+		for (int[] g : GIANTS) {
+			for (int c : SanctuaryLayout.giantCells( 0, cell( g[0], g[1] ) )) assertEquals( Terrain.STATUE, tiles[c] );
+		}
+	}
+
+	@Test
+	void mostClusterStumpsStartCracked() {
+		int[] tiles = SanctuaryLayout.lairTiles( 0 );
+		java.util.List<String> patterns = new java.util.ArrayList<>();
+		for (int[] k : CLUSTERS) {
+			int cracked = 0, whole = 0;
+			StringBuilder pattern = new StringBuilder();
+			for (int dy = 0; dy <= 1; dy++) {
+				for (int dx = 0; dx <= 1; dx++) {
+					int t = tiles[cell( k[0] + dx, k[1] + dy )];
+					if (t == Terrain.STATUE_SP) cracked++;
+					else if (t == Terrain.STATUE) whole++;
+					pattern.append( t == Terrain.STATUE_SP ? 'c' : 'o' );
+				}
+			}
+			assertEquals( 4, cracked + whole, "cluster at " + k[0] + "," + k[1] );
+			assertTrue( cracked >= 2 && cracked <= 3, cracked + " cracked in the cluster at " + k[0] + "," + k[1] );
+			patterns.add( pattern.toString() );
+		}
+		//asymmetric: the two clusters do not share one pattern
+		assertNotEquals( patterns.get( 0 ), patterns.get( 1 ) );
+		//no cracked stump anywhere but the clusters
+		int cracked = 0;
+		for (int t : tiles) if (t == Terrain.STATUE_SP) cracked++;
+		int inClusters = 0;
+		for (int[] k : CLUSTERS) {
+			for (int dy = 0; dy <= 1; dy++) for (int dx = 0; dx <= 1; dx++) {
+				if (tiles[cell( k[0] + dx, k[1] + dy )] == Terrain.STATUE_SP) inClusters++;
+			}
+		}
+		assertEquals( inClusters, cracked );
+	}
+
+	@Test
+	void noLeafLitterUnderAnyStumpPicture() {
+		int[] tiles = SanctuaryLayout.lairTiles( 0 );
+		boolean[] covered = GroveStumps.pictureCells( 0 );
+		assertEquals( tiles.length, covered.length );
+		for (int c = 0; c < tiles.length; c++) {
+			if (covered[c]) assertNotEquals( Terrain.GRASS, tiles[c], "litter under a stump picture at " + c % W + "," + c / W );
+		}
+		//the covered set holds what the pictures draw: stumps, the cell above a small stump, two rows above a giant,
+		//and a giant's whole 4x3 spill window
+		assertTrue( covered[cell( 10, 3 )] && covered[cell( 10, 2 )] && covered[cell( 4, 9 )] );
+		assertTrue( covered[cell( 3, 1 )] && covered[cell( 4, 2 )] && covered[cell( 10, 8 )] && covered[cell( 11, 9 )] );
+		assertTrue( covered[cell( 2, 3 )] && covered[cell( 5, 5 )] && covered[cell( 9, 12 )] && covered[cell( 12, 10 )] );
+		assertFalse( covered[cell( 9, 9 )] || covered[cell( 6, 5 )] || covered[cell( 8, 10 )] );
+	}
+
+	@Test
+	void onlyPillarsBecomeEmptyDeco() {
+		for (int t : SanctuaryLayout.lairTiles( 0 )) assertNotEquals( Terrain.EMPTY_DECO, t );
 	}
 
 	@Test
@@ -435,10 +672,48 @@ class SanctuaryLayoutTest {
 	void aHeroBetweenTheBeetlesIsLinedUpWithBoth() {
 		int[] beetles = SanctuaryLayout.descendantCells( 0 );
 		int hero = cell( 7, 19 );
-		assertEquals( 2, beetles.length );
+		assertEquals( 4, beetles.length );
+		for (int i = 0; i < 2; i++) {
+			assertEquals( 3, Math.abs( beetles[i] % W - hero % W ) );
+			assertTrue( RamBeetleRules.linedUp( beetles[i], hero, W ) );
+		}
+	}
+
+	@Test
+	void theCornerBeetlesSitThreeTilesDiagonalFromAnOriginalOverOpenGround() {
+		int[] beetles = SanctuaryLayout.descendantCells( 0 );
+		int[] tiles = SanctuaryLayout.lairTiles( 0 );
+		for (int i = 2; i < 4; i++) {
+			int bx = beetles[i] % W, by = beetles[i] / W;
+			boolean found = false;
+			for (int j = 0; j < 2; j++) {
+				int ox = beetles[j] % W, oy = beetles[j] / W;
+				if (Math.abs( bx - ox ) != 3 || Math.abs( by - oy ) != 3) continue;
+				found = true;
+				for (int step = 1; step < 3; step++) {
+					int x = ox + step * Integer.signum( bx - ox ), y = oy + step * Integer.signum( by - oy );
+					assertEquals( Terrain.EMPTY, tiles[cell( x, y )] );
+				}
+			}
+			assertTrue( found, "corner beetle " + i + " is 3 diagonal from an original" );
+		}
+	}
+
+	@Test
+	void noBeetleStartsLinedUpWithTheArrivalRespawnOrScrollCellsOrOnTheDodgePaths() {
+		int[] beetles = SanctuaryLayout.descendantCells( 0 );
+		int[] watched = { cell( 7, 22 ), cell( 7, 21 ), cell( 7, 19 ), cell( 5, 21 ) };
+		//only the two corner beetles are new; the originals keep their old lines (and meet at the scroll cell)
+		for (int i = 2; i < 4; i++) {
+			for (int w : watched) {
+				assertFalse( RamBeetleRules.linedUp( beetles[i], w, W ), "beetle " + beetles[i] + " lines up with " + w );
+			}
+		}
 		for (int beetle : beetles) {
-			assertEquals( 3, Math.abs( beetle % W - hero % W ) );
-			assertTrue( RamBeetleRules.linedUp( beetle, hero, W ) );
+			for (int t = 1; t <= 6; t++) {
+				assertNotEquals( beetle, cell( 4 + t, 16 + t ) );
+				assertNotEquals( beetle, cell( 10 - t, 16 + t ) );
+			}
 		}
 	}
 
@@ -471,5 +746,42 @@ class SanctuaryLayoutTest {
 		assertFalse( SanctuaryLayout.inBeastRoom( 0, cell( 7, 15 ) ) );
 		assertFalse( SanctuaryLayout.inBeastRoom( 0, SanctuaryLayout.lairEntranceCell( 0 ) ) );
 		assertFalse( SanctuaryLayout.inBeastRoom( 1, SanctuaryLayout.beastCell( 1 ) ) );
+	}
+
+	@Test
+	void theBarbarianAndTheSacredScrollLieSouthOfTheLockedDoorOnFreeGround() {
+		int barbarian = SanctuaryLayout.barbarianCell( 0 );
+		int scroll = SanctuaryLayout.sacredItemCell( 0 );
+		int[] tiles = SanctuaryLayout.lairTiles( 0 );
+
+		assertEquals( cell( 5, 21 ), barbarian );
+		assertEquals( cell( 7, 19 ), scroll );
+		assertEquals( Terrain.EMPTY, tiles[barbarian] );
+		assertEquals( Terrain.EMPTY, tiles[scroll] );
+		assertNotEquals( barbarian, scroll );
+		for (int c : new int[]{ barbarian, scroll }) {
+			assertTrue( c / W > SanctuaryLayout.lockedDoorCell( 0 ) / W );
+			assertNotEquals( SanctuaryLayout.lairEntranceCell( 0 ), c );
+			assertNotEquals( SanctuaryLayout.lairEntranceCell( 0 ) - W, c );
+			assertNotEquals( SanctuaryLayout.beastCell( 0 ), c );
+			for (int d : SanctuaryLayout.descendantCells( 0 )) assertNotEquals( d, c );
+		}
+		assertTrue( lairReachable( 0, false ).contains( barbarian ) );
+		assertTrue( lairReachable( 0, false ).contains( scroll ) );
+	}
+
+	@Test
+	void otherLairsHaveNoBarbarianAndNoSacredItem() {
+		for (int lair = 1; lair < SanctuaryRules.LAIRS; lair++) {
+			assertEquals( -1, SanctuaryLayout.barbarianCell( lair ) );
+			assertEquals( -1, SanctuaryLayout.sacredItemCell( lair ) );
+		}
+	}
+
+	@Test
+	void theQuarryKeepsItsEntranceBeastAndDoor() {
+		assertEquals( cell( 7, 22 ), SanctuaryLayout.lairEntranceCell( 0 ) );
+		assertEquals( cell( 7, 7 ), SanctuaryLayout.beastCell( 0 ) );
+		assertEquals( cell( 7, 14 ), SanctuaryLayout.lockedDoorCell( 0 ) );
 	}
 }

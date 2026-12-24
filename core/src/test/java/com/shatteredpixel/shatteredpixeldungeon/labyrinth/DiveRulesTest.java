@@ -98,23 +98,34 @@ class DiveRulesTest {
 
 	@Test
 	void deathInTownIsASafeReturnWithNothingLost() {
-		assertEquals( DiveRules.DeathPlan.SAFE_RETURN, DiveRules.planDeath( 0, false ) );
-		assertEquals( DiveRules.DeathPlan.NORMAL, DiveRules.planDeath( -1, false ) );
+		assertEquals( DiveRules.DeathPlan.SAFE_RETURN, DiveRules.planDeath( 0, false, false ) );
+		assertEquals( DiveRules.DeathPlan.NORMAL, DiveRules.planDeath( -1, false, false ) );
 	}
 
 	@Test
 	void deathAtDepth2Redirected() {
-		assertEquals( DiveRules.DeathPlan.REDIRECT, DiveRules.planDeath( 2, false ) );
+		assertEquals( DiveRules.DeathPlan.REDIRECT, DiveRules.planDeath( 2, false, false ) );
 	}
 
 	@Test
 	void secondRedirectWhilePendingIsIgnored() {
-		assertEquals( DiveRules.DeathPlan.IGNORE, DiveRules.planDeath( 2, true ) );
+		assertEquals( DiveRules.DeathPlan.IGNORE, DiveRules.planDeath( 2, true, false ) );
 	}
 
 	@Test
 	void deathInTownWhilePendingIsIgnored() {
-		assertEquals( DiveRules.DeathPlan.IGNORE, DiveRules.planDeath( 0, true ) );
+		assertEquals( DiveRules.DeathPlan.IGNORE, DiveRules.planDeath( 0, true, false ) );
+	}
+
+	@Test
+	void aFallenTownEndsTheRunInTheDungeonAndInTown() {
+		assertEquals( DiveRules.DeathPlan.NORMAL, DiveRules.planDeath( 3, false, true ) );
+		assertEquals( DiveRules.DeathPlan.NORMAL, DiveRules.planDeath( 0, false, true ) );
+	}
+
+	@Test
+	void aFallenTownStillIgnoresASecondHitWhileARedirectIsPending() {
+		assertEquals( DiveRules.DeathPlan.IGNORE, DiveRules.planDeath( 3, true, true ) );
 	}
 
 	@Test

@@ -33,15 +33,17 @@ class TownGateRulesTest {
 	private static final int SHRINE = 100, GUILD = 200, SPAWN = 300;
 
 	@Test
-	void theShrineGateOpensOnlyWhileTheHeroHasNoCore() {
-		assertTrue( TownGateRules.shrineOpen( false, false ) );
-		assertFalse( TownGateRules.shrineOpen( true, true ) );
-		assertFalse( TownGateRules.shrineOpen( true, false ) );
+	void theShrineGateOpensWhileTheHeroHasNoCoreAndUntilTheKeeperTaughtTheClass() {
+		assertTrue( TownGateRules.shrineOpen( false, false, false ) );
+		assertTrue( TownGateRules.shrineOpen( true, true, false ) );
+		assertTrue( TownGateRules.shrineOpen( true, false, false ) );
+		assertFalse( TownGateRules.shrineOpen( true, true, true ) );
+		assertFalse( TownGateRules.shrineOpen( true, false, true ) );
 	}
 
 	@Test
 	void anOldSaveThatFinishedTheSanctuaryIsTreatedAsHavingACore() {
-		assertFalse( TownGateRules.shrineOpen( false, true ) );
+		assertFalse( TownGateRules.shrineOpen( false, true, true ) );
 		assertTrue( TownGateRules.guildOpen( false, true ) );
 	}
 
@@ -53,10 +55,10 @@ class TownGateRulesTest {
 	}
 
 	@Test
-	void exactlyOneOfTheTwoGatesIsOpenForEveryCharacter() {
+	void aTaughtOrCorelessHeroHasExactlyOneGateOpen() {
 		for (boolean core : new boolean[]{ false, true }) {
 			for (boolean done : new boolean[]{ false, true }) {
-				assertTrue( TownGateRules.shrineOpen( core, done ) != TownGateRules.guildOpen( core, done ) );
+				assertTrue( TownGateRules.shrineOpen( core, done, true ) != TownGateRules.guildOpen( core, done ) );
 			}
 		}
 	}

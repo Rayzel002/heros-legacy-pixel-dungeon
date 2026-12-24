@@ -25,9 +25,11 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingStone;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
@@ -53,14 +55,37 @@ class Sanctuary {
 		BeastKind kind = ( (SacredBeast) mob ).kind();
 		Level level = Dungeon.level;
 		Labyrinth.start.recordKill( kind.lair() );
-		int[] cells = SanctuaryRules.dropCells( mob.pos, level.width(), freeCells( level ), 2 );
+		int[] cells = SanctuaryRules.dropCells( mob.pos, level.width(), freeCells( level ), 3 );
 		EssenceType[] aspects = kind.aspects();
 		for (int i = 0; i < aspects.length && i < cells.length; i++) {
 			EssenceItem item = new EssenceItem( aspects[i], EssenceRules.NEVER );
 			Heap heap = level.drop( item, cells[i] );
 			if (heap != null && heap.sprite != null) heap.sprite.drop();
 		}
+		dropStones( level, kind, mob.pos, cells.length > aspects.length ? cells[aspects.length] : mob.pos );
 		GLog.p( Messages.get( Sanctuary.class, "beast_falls" ) );
+	}
+
+	//The hero leaves the lair by the portal: the stones the beast dropped, still on the floor, go into the bag.
+	static void collectStones( Hero hero ) {
+		Level level = Dungeon.level;
+		if (hero == null || level == null) return;
+		for (Heap heap : new ArrayList<>( level.heaps.valueList() )) {
+			for (Item item : new ArrayList<>( heap.items )) {
+				if (!( item instanceof ThrowingStone )) continue;
+				heap.remove( item );
+				if (!item.collect()) level.drop( item, hero.pos );
+			}
+		}
+	}
+
+	//The Warrior's throwing stones scatter from the dying Hornfather like any mob's loot; the hero picks them up.
+	private static void dropStones( Level level, BeastKind kind, int death, int cell ) {
+		if (!ClassPathRules.dropsStones( Labyrinth.start.kitGranted, kind.lair() )) return;
+		Item stones = StartItems.make( ClassPathRules.kitKeys()[0] );
+		stones.identify();
+		Heap heap = level.drop( stones, cell );
+		if (heap != null && heap.sprite != null) heap.sprite.drop( death );
 	}
 
 	//The quarry's locked door opens by itself when the last ram beetle dies (Shattered's own seal and unseal
@@ -115,6 +140,7 @@ class Sanctuary {
 		if (kind == null || level == null || SanctuaryRules.lairOf( Dungeon.depth, Dungeon.branch ) < 0) return;
 		removeEverywhere( level, BeastKind.twinOf( type ) );
 		Labyrinth.start.recordCore( kind.lair(), type.id() );
+		ClassKit.grant( Dungeon.hero );
 		GLog.p( Messages.get( Sanctuary.class, "twin_fades" ) );
 		if (Portal.open( level, pos ) || Portal.open( level, Dungeon.hero.pos )) {
 			GLog.p( Messages.get( Sanctuary.class, "portal_opens" ) );
@@ -148,6 +174,7 @@ class Sanctuary {
 		for (int key : SanctuaryRules.sanctuaryKeys()) {
 			Dungeon.generatedLevels.remove( Integer.valueOf( key ) );
 		}
+		SacredItems.purge( Dungeon.hero );
 		Labyrinth.start.resetSanctuary();
 	}
 }

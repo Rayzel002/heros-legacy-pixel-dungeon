@@ -198,4 +198,117 @@ class StartStateTest {
 		assertEquals( 10, loaded.expFor( 1, 10 ) );
 		assertEquals( 10, StartState.load( new Bundle(), false ).expFor( 4, 10 ) );
 	}
+
+	@Test
+	void sacredLairAndKitGrantedSurviveABundleAndStartAtNoneAndFalse() {
+		StartState fresh = new StartState();
+		assertEquals( -1, fresh.sacredLair );
+		assertFalse( fresh.kitGranted );
+		fresh.sacredLair = 0;
+		fresh.kitGranted = true;
+		Bundle bundle = new Bundle();
+		bundle.put( StartState.KEY, fresh );
+
+		StartState loaded = StartState.load( bundle, false );
+
+		assertEquals( 0, loaded.sacredLair );
+		assertTrue( loaded.kitGranted );
+	}
+
+	@Test
+	void anOldBundleHasNoSacredLairAndNoKit() {
+		StartState old = new StartState();
+		old.sacredLair = 0;
+		old.kitGranted = true;
+		Bundle bundle = new Bundle();
+		old.storeInBundle( bundle );
+		bundle.remove( "sacred_lair" );
+		bundle.remove( "kit_granted" );
+		Bundle parent = new Bundle();
+		parent.put( StartState.KEY, bundle );
+
+		StartState loaded = StartState.load( parent, false );
+
+		assertEquals( -1, loaded.sacredLair );
+		assertFalse( loaded.kitGranted );
+	}
+
+	@Test
+	void resettingTheSanctuaryKeepsTheKitAndTheClass() {
+		StartState state = new StartState();
+		state.classChosen = false;
+		state.kitGranted = true;
+
+		state.resetSanctuary();
+
+		assertTrue( state.kitGranted );
+		assertFalse( state.classChosen );
+	}
+
+	@Test
+	void recordKillUnlocksSoulPower() {
+		StartState state = new StartState();
+		assertFalse( state.spUnlocked );
+
+		state.recordKill( 2 );
+
+		assertTrue( state.spUnlocked );
+	}
+
+	@Test
+	void sanctuaryResetKeepsSoulPowerUnlocked() {
+		StartState state = new StartState();
+		state.recordKill( 0 );
+
+		state.resetSanctuary();
+
+		assertTrue( state.spUnlocked );
+	}
+
+	@Test
+	void soulPowerUnlockSurvivesSaveAndLoad() {
+		StartState state = new StartState();
+		state.spUnlocked = true;
+		Bundle parent = new Bundle();
+		parent.put( StartState.KEY, state );
+
+		assertTrue( StartState.load( parent, false ).spUnlocked );
+
+		state.spUnlocked = false;
+		Bundle other = new Bundle();
+		other.put( StartState.KEY, state );
+		assertFalse( StartState.load( other, true ).spUnlocked );
+	}
+
+	@Test
+	void oldBundleWithCoreOrKillLoadsUnlocked() {
+		assertTrue( loadOld( true, -1, -1 ).spUnlocked );
+		assertTrue( loadOld( false, 1, -1 ).spUnlocked );
+		assertTrue( loadOld( false, -1, 3 ).spUnlocked );
+	}
+
+	@Test
+	void oldBundleWithoutProgressStaysLocked() {
+		assertFalse( loadOld( false, -1, -1 ).spUnlocked );
+	}
+
+	@Test
+	void loadWithoutKeyUnlocksOnlyWithCore() {
+		assertTrue( StartState.load( new Bundle(), true ).spUnlocked );
+		assertFalse( StartState.load( new Bundle(), false ).spUnlocked );
+	}
+
+	//A saved state from before soul power had a bar: the key is gone from its bundle.
+	private static StartState loadOld( boolean done, int core, int killed ) {
+		StartState state = new StartState();
+		state.sanctuaryDone = done;
+		state.coreBeast = core;
+		state.killedBeast = killed;
+		Bundle bundle = new Bundle();
+		state.storeInBundle( bundle );
+		bundle.remove( "sp_unlocked" );
+		Bundle parent = new Bundle();
+		parent.put( StartState.KEY, bundle );
+		return StartState.load( parent, false );
+	}
 }

@@ -30,10 +30,11 @@ import com.watabou.noosa.Game;
 import com.watabou.noosa.Tilemap;
 import com.watabou.noosa.particles.Emitter;
 import com.watabou.noosa.particles.PixelParticle;
+import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
 //The way-home portal: a 2x1 picture drawn over a wall face, plus a slow swirl of blue
-//specks. The wall cells under it stay solid. It is bundled with the level (customWalls),
+//specks. The wall cells under it stay solid. It is bundled with the level (customTerrain, which draws under characters; customWalls would draw over the hero),
 //so it comes back after a save; the swirl is rebuilt whenever the picture is created.
 public class PortalTilemap extends CustomTilemap {
 
@@ -42,6 +43,12 @@ public class PortalTilemap extends CustomTilemap {
 	//Centre of the opening inside the 32x16 picture, from art/dungeon/_gen_portal2.py.
 	private static final float CENTRE_X = 16f;
 	private static final float CENTRE_Y = 11f;
+
+	private static final String SHIFT_X = "shift_x";
+
+	//Pixels the picture is slid right of its two cells (a lair portal sits on the centre column).
+	//The picture stays inside the wall row, so it never reaches the floor under it.
+	float shiftX = 0f;
 
 	private Emitter swirl;
 
@@ -54,6 +61,7 @@ public class PortalTilemap extends CustomTilemap {
 	@Override
 	public Tilemap create() {
 		Tilemap v = super.create();
+		v.x += shiftX;
 		v.map( mapSimpleImage( 0, 0, tileW * SIZE ), tileW );
 		startSwirl();
 		return v;
@@ -65,7 +73,7 @@ public class PortalTilemap extends CustomTilemap {
 		}
 		swirl = GameScene.emitter();
 		if (swirl != null) {
-			swirl.pos( tileX * SIZE + CENTRE_X, tileY * SIZE + CENTRE_Y );
+			swirl.pos( tileX * SIZE + shiftX + CENTRE_X, tileY * SIZE + CENTRE_Y );
 			swirl.pour( PortalParticle.FACTORY, 0.3f );
 		}
 	}
@@ -74,6 +82,18 @@ public class PortalTilemap extends CustomTilemap {
 	boolean covers( int cell, int levelWidth ) {
 		int x = cell % levelWidth;
 		return cell / levelWidth == tileY && x >= tileX && x < tileX + tileW;
+	}
+
+	@Override
+	public void storeInBundle( Bundle bundle ) {
+		super.storeInBundle( bundle );
+		bundle.put( SHIFT_X, shiftX );
+	}
+
+	@Override
+	public void restoreFromBundle( Bundle bundle ) {
+		super.restoreFromBundle( bundle );
+		shiftX = bundle.contains( SHIFT_X ) ? bundle.getFloat( SHIFT_X ) : 0f;
 	}
 
 	@Override

@@ -34,6 +34,16 @@ public class Mentor extends TownNpc {
 	}
 
 	@Override
+	protected boolean wantsTalk() {
+		return NpcAlertRules.mentor( Guide.step(), Labyrinth.guide.mentorTold );
+	}
+
+	@Override
+	protected void onTalk() {
+		Labyrinth.guide.mentorTold = Guide.step();
+	}
+
+	@Override
 	protected String line() {
 		return Messages.get( this, "step_" + Guide.step() );
 	}

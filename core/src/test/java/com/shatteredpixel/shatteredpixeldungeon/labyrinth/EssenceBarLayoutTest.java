@@ -56,7 +56,7 @@ class EssenceBarLayoutTest {
 	void iconRowsStackDownFromThePill() {
 		float first = EssenceBarLayout.iconTop( 58, 0 );
 		float second = EssenceBarLayout.iconTop( 58, 1 );
-		assertTrue( first > 58 + EssenceBarLayout.PILL_HEIGHT - 1 );
+		assertEquals( 58, first, 0.001f );
 		assertEquals( EssenceBarLayout.ICON_SIZE + EssenceBarLayout.GAP, second - first, 0.001f );
 	}
 

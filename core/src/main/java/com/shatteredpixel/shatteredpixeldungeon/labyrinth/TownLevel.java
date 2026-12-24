@@ -81,6 +81,46 @@ public class TownLevel extends Level {
 		}
 	}
 
+	//Whether each dead bush (TownLayout.bushes() order) is broken; saved with the town.
+	private boolean[] bushBroken = BushRules.restore( null, TownLayout.bushes().length );
+	private static final String BUSH_BROKEN = "bush_broken";
+
+	boolean bushBroken( int index ) {
+		return bushBroken[index];
+	}
+
+	//The hero walked onto this cell: true when that broke a bush that stood there.
+	boolean breakBushAt( int cell ) {
+		int[] cells = TownLayout.bushCells();
+		if (!BushRules.breaksOn( bushBroken, cells, cell )) return false;
+		bushBroken = BushRules.stepOn( bushBroken, cells, cell );
+		return true;
+	}
+
+	//The hero is home from a dive: every bush stands again.
+	void regrowBushes() {
+		bushBroken = BushRules.regrow( bushBroken );
+		Game.runOnRenderThread( new Callback() {
+			@Override
+			public void call() {
+				refreshBushes();
+			}
+		} );
+	}
+
+	//Shows every bush in its current state. Render thread.
+	void refreshBushes() {
+		for (com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap tile : customTiles) {
+			if (tile instanceof BushTilemap) ( (BushTilemap) tile ).refresh();
+		}
+	}
+
+	@Override
+	public void storeInBundle( Bundle bundle ) {
+		super.storeInBundle( bundle );
+		bundle.put( BUSH_BROKEN, bushBroken );
+	}
+
 	private void revealAll() {
 		Arrays.fill( visited, true );
 		Arrays.fill( mapped, true );
@@ -90,6 +130,8 @@ public class TownLevel extends Level {
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
+		bushBroken = BushRules.restore( bundle.contains( BUSH_BROKEN ) ? bundle.getBooleanArray( BUSH_BROKEN ) : null,
+				TownLayout.bushes().length );
 		applyLayout();
 		buildFlagMaps();
 		cleanWalls();
@@ -113,6 +155,15 @@ public class TownLevel extends Level {
 		if (!snow) customTiles.add( base + 1, new RoofSnowTilemap() );
 		if (!over) customWalls.add( new TownOverTilemap() );
 		addGuildShut();
+		addBushes();
+	}
+
+	//The dead bushes are rebuilt from the layout on every load, so a save never holds stale ones.
+	private void addBushes() {
+		customTiles.removeIf( tile -> tile instanceof BushTilemap );
+		for (int[] bush : TownLayout.bushes()) {
+			customTiles.add( new BushTilemap().place( bush[0], bush[1] ) );
+		}
 	}
 
 	//Every town carries the barricade picture (it hides itself when the well is open); an old save gets it here.
@@ -179,7 +230,7 @@ public class TownLevel extends Level {
 					GLog.w( Messages.get( this, "guild_shut" ) );
 					return false;
 				}
-			} else if (!TownGateRules.shrineOpen( core, done )) {
+			} else if (!TownGateRules.shrineOpen( core, done, Labyrinth.guide.taughtClass )) {
 				GLog.w( Messages.get( this, "shrine_shut" ) );
 				return false;
 			} else {

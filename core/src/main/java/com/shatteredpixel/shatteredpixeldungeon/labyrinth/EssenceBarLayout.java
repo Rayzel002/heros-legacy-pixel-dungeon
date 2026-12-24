@@ -26,7 +26,6 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 public final class EssenceBarLayout {
 
 	public static final float ICON_SIZE = 16f;
-	public static final float PILL_HEIGHT = 16f;
 	public static final float PILL_WIDTH = 40f;
 	public static final float GAP = 2f;
 	public static final float MARGIN = 2f;
@@ -52,7 +51,7 @@ public final class EssenceBarLayout {
 		return screenHeight - ( interfaceSize == 0 ? BOTTOM_RESERVE_DEFAULT : BOTTOM_RESERVE_COMPACT );
 	}
 
-	//How many icons fit in one column between the pill and the limit; never fewer than two.
+	//How many icons fit in one column between the bar top and the limit; never fewer than two.
 	public static int maxIcons( float barTop, float bottomLimit ) {
 		int fit = (int) Math.floor( ( bottomLimit - iconTop( barTop, 0 ) + GAP ) / ( ICON_SIZE + GAP ) );
 		return Math.max( MIN_PER_COLUMN, fit );
@@ -79,10 +78,10 @@ public final class EssenceBarLayout {
 
 	//Top edge of icon number index (0 based) in a bar whose top is barTop.
 	public static float iconTop( float barTop, int index ) {
-		return barTop + PILL_HEIGHT + GAP + index * ( ICON_SIZE + GAP );
+		return barTop + index * ( ICON_SIZE + GAP );
 	}
 
-	//The debug button sits beside the pill, on the side with room, at the bar's top.
+	//The debug button sits beside the bar, on the side with room, at the bar's top.
 	public static float debugX( boolean flipTags, float insetLeft ) {
 		return flipTags ? insetLeft + MARGIN : insetLeft + MARGIN + PILL_WIDTH + GAP;
 	}

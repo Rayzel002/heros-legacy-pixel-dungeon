@@ -27,9 +27,8 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Goo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Snake;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.Rankings;
@@ -39,6 +38,7 @@ import com.shatteredpixel.shatteredpixeldungeon.labyrinth.PowerLedger.Kind;
 import com.shatteredpixel.shatteredpixeldungeon.levels.DeadEndLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndMessage;
@@ -78,12 +78,16 @@ public class Labyrinth {
 	public static StartState start = new StartState();
 
 	public static ShopState shop = new ShopState();
+	//How far the corruption front has climbed.
+	public static CorruptionState corruption = new CorruptionState();
 
 	public static GuideState guide = new GuideState();
 
 	static {
 		//Hunter's mark was retired: an old save loads it as a buff that refuses to attach
 		Bundle.addAlias( RetiredBuff.class, "com.shatteredpixel.shatteredpixeldungeon.labyrinth.HuntersMark" );
+		//the Sanctuary's guild clerk became the shrine keeper: an old hub loads him as the keeper
+		Bundle.addAlias( ShrineKeeper.class, "com.shatteredpixel.shatteredpixeldungeon.labyrinth.SanctuaryClerk" );
 	}
 
 	//LimitedDrops counts shown to the level being built; -1 when no level is being built.
@@ -99,6 +103,7 @@ public class Labyrinth {
 		primer = new GuildPrimer();
 		start = new StartState();
 		shop = new ShopState();
+		corruption = new CorruptionState();
 		guide = new GuideState();
 		Guide.clearPending();
 		presentedSou = presentedPos = -1;
@@ -113,6 +118,7 @@ public class Labyrinth {
 		bundle.put( PRIMER, primer );
 		bundle.put( StartState.KEY, start );
 		bundle.put( ShopState.KEY, shop );
+		bundle.put( CorruptionState.KEY, corruption );
 		bundle.put( GuideState.KEY, guide );
 		if (pendingRemains != null) {
 			bundle.put( PENDING, pendingRemains );
@@ -144,6 +150,7 @@ public class Labyrinth {
 		//after the essences, which tell an old save with a core from one without
 		start = StartState.load( bundle, hasCore() );
 		shop = ShopState.load( bundle );
+		corruption = CorruptionState.load( bundle );
 		guide = GuideState.load( bundle, migratedGuide() );
 		//Shattered's restore gave the placeholder class's talents back; a hero without a class has none
 		if (!start.classChosen && Dungeon.hero != null) StartKit.clearTalents( Dungeon.hero );
@@ -170,7 +177,8 @@ public class Labyrinth {
 					expedition.divesStarted() == 0 && !guide.reachedSanctuary,
 					Dungeon.hero.pos, TownLayout.gateCell(), TownLayout.dungeonFrontCell(), TownLayout.spawnCell() );
 		}
-		if (DiveRules.onArrive( expedition, Dungeon.depth ) == DiveRules.Arrival.RETURNED_ALIVE) {
+		DiveRules.Arrival arrival = DiveRules.onArrive( expedition, Dungeon.depth );
+		if (arrival == DiveRules.Arrival.RETURNED_ALIVE) {
 			for (Item item : Dungeon.hero.belongings) {
 				item.foundQty = 0;
 			}
@@ -180,27 +188,35 @@ public class Labyrinth {
 			RegionReset.reshufflePending( regions, expedition, power );
 		}
 		RegionReset.onArrive( regions, Dungeon.level, Dungeon.depth, Dungeon.branch, expedition.divesStarted() );
+		CorruptionFront.onArrive( Dungeon.level );
+		if (town && arrival == DiveRules.Arrival.RETURNED_ALIVE) CorruptionFront.warnInTown();
 		if (Dungeon.level instanceof TownLevel) {
 			( (TownLevel) Dungeon.level ).restoreMissingNpcs();
 			( (TownLevel) Dungeon.level ).removeOldShopHeaps();
+			if (BushRules.regrowsOn( arrival )) ( (TownLevel) Dungeon.level ).regrowBushes();
 			//loading a game also switches level, so only a real arrival refills the shelves
 			if (InterlevelScene.mode != InterlevelScene.Mode.CONTINUE) shop.restock();
 		}
 		if (Dungeon.level instanceof SanctuaryHubLevel) {
 			SanctuaryHubLevel hub = (SanctuaryHubLevel) Dungeon.level;
-			hub.restoreMissingClerk();
+			hub.restoreKeeper();
 			Dungeon.hero.pos = SanctuaryRules.hubArrival( Dungeon.hero.pos, SanctuaryLayout.gateCell( 0 ),
 					start.lastLair, start.lastLair < 0 ? 0 : SanctuaryLayout.gateCell( start.lastLair ) );
 			//from the town the hero steps off the stairs; an old hub rebuilt on load puts the hero at the foot of the nave
 			Dungeon.hero.pos = SanctuaryRules.fromEntrance( Dungeon.hero.pos, SanctuaryLayout.entranceCell(),
 					SanctuaryLayout.arrivalCell() );
+			//the lair portal brings the hero out beside the shrine keeper
+			Dungeon.hero.pos = SanctuaryRules.portalArrival( Portal.takeToKeeper(), Dungeon.hero.pos,
+					SanctuaryLayout.arrivalCell() );
 			//only a load inside the rebuilt hub resets the spot; returning from a lair keeps that lair's gate (review)
 			boolean rebuilt = hub.takeRebuiltOnLoad();
-			if (rebuilt && InterlevelScene.mode == InterlevelScene.Mode.CONTINUE) Dungeon.hero.pos = SanctuaryLayout.arrivalCell();
+			Dungeon.hero.pos = SanctuaryRules.rebuiltArrival( Dungeon.hero.pos, rebuilt,
+					InterlevelScene.mode == InterlevelScene.Mode.CONTINUE, SanctuaryLayout.arrivalCell() );
 		}
 		//Order matters: the floor was already trimmed by afterCreateLevel, so the body's gear is
 		//placed after the trim and survives it. Do not move this above the level creation.
 		DiveDeath.placePending();
+		ClassPath.onArrive();
 		EssenceHooks.onArrive();
 		Guide.onArrive();
 	}
@@ -312,6 +328,9 @@ public class Labyrinth {
 
 	//Runs just before the hero tries to pick up a heap's top item.
 	public static void onPickUp( Item item ) {
+		if (item instanceof com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRage) {
+			RamBeetle.wakeHerd( RamBeetleRules.Disturbance.SCROLL_TAKEN );
+		}
 		if (Dungeon.depth > 0) {
 			item.foundQty = item.quantity();
 		}
@@ -336,12 +355,11 @@ public class Labyrinth {
 				&& VerbSpawnRules.staged( regions.everCleared( 0 ) );
 	}
 
-	//Runs on each mob Level.createMob makes: on a staged run's first floor a snake becomes a rat.
+	//Runs on each mob Level.createMob makes: scales its HP for the sewer base and the floor's cycle.
 	public static Mob swapMob( Mob mob ) {
-		if (mob != null && VerbSpawnRules.swapSnakeForRat( mob.getClass() == Snake.class, Dungeon.depth, stagedRun() )) {
-			return scaleForCycle( new Rat() );
-		}
-		return scaleForCycle( mob );
+		mob = scaleForCycle( mob );
+		CorruptionFront.onSpawn( mob );
+		return mob;
 	}
 
 	//Debug-only override of the monster cycle tier; -1 means use the region's real cycle. Never saved.
@@ -365,13 +383,21 @@ public class Labyrinth {
 				Char.hasProp( ch, Char.Property.BOSS ) );
 	}
 
+	//True when a character gets the sewer base: a roster enemy mob on a tracked region 0 floor.
+	private static boolean sewerBase( Char ch ) {
+		return ch != null && SewerBase.applies( tracksPower(), RegionRules.regionOf( Dungeon.depth ), ch instanceof Mob,
+				ch.alignment == Char.Alignment.ENEMY, SewerBase.onRoster( ch.getClass() ) );
+	}
+
 	//Scales a freshly made mob's HP once. Only new mobs pass here; a loaded mob keeps its saved HT and HP,
-	//so a reload never scales twice.
+	//so a reload never scales twice. The sewer base applies first, then the cycle on top.
 	public static <T extends Mob> T scaleForCycle( T mob ) {
-		if (mob == null || !scalable( mob )) return mob;
-		int cycle = monsterCycle();
-		mob.HT = CycleScaling.scaledHp( mob.HT, cycle );
-		mob.HP = CycleScaling.scaledHp( mob.HP, cycle );
+		if (mob == null) return mob;
+		boolean based = sewerBase( mob ) && !Char.hasProp( mob, Char.Property.BOSS );
+		int cycle = scalable( mob ) ? monsterCycle() : 0;
+		if (!based && cycle == 0) return mob;
+		mob.HT = SewerBase.spawnHp( mob.HT, based, cycle );
+		mob.HP = SewerBase.spawnHp( mob.HP, based, cycle );
 		return mob;
 	}
 
@@ -379,7 +405,23 @@ public class Labyrinth {
 	//which reshuffles the whole region.
 	//Damage a regular monster deals to the hero, scaled by the floor's cycle.
 	public static int scaleDamage( Char attacker, int damage ) {
-		return scalable( attacker ) ? CycleScaling.scaledDamage( damage, monsterCycle() ) : damage;
+		int scaled = SewerBase.hitDamage( damage, sewerBase( attacker ), scalable( attacker ) ? monsterCycle() : 0 );
+		return CorruptionFront.scaleDamage( attacker, scaled );
+	}
+
+	//True on a tracked floor of region 0, where traps are scaled like the mobs.
+	private static boolean sewerTraps() {
+		return SewerBase.trapsApply( tracksPower(), RegionRules.regionOf( Dungeon.depth ) );
+	}
+
+	//Hero.damage hook: a trap's direct hit on the hero gets the sewer bonus; any other source is untouched.
+	public static int trapHitOnHero( int dmg, Object src ) {
+		return SewerBase.trapHit( dmg, src instanceof Trap && sewerTraps() );
+	}
+
+	//Trap.scalingDepth hook: the depth a trap uses for its power.
+	public static int trapDepth( Trap trap, int depth ) {
+		return SewerBase.trapDepth( depth, sewerTraps() && SewerBase.trapUsesDepth( trap.getClass() ), monsterCycle() );
 	}
 
 	//True on a floor of a region's later layouts: no loot rooms, no secrets, no Potions of Experience.
@@ -415,6 +457,15 @@ public class Labyrinth {
 	public static void afterCreateLevel( Level level ) {
 		LoadoutGuard.reopenExperienceDeck();
 		if (reshuffledFloor()) LoadoutGuard.swapExperience( level );
+		if (Dungeon.branch == 0 && RegionRules.regionOf( Dungeon.depth ) == 0) {
+			//the sewer boss is built by Shattered's own room code, so raise its HP here
+			for (Mob mob : level.mobs) {
+				if (mob.getClass() == Goo.class) {
+					mob.HT = SewerBase.gooHp( mob.HT );
+					mob.HP = mob.HT;
+				}
+			}
+		}
 		VerbSpawns.onLevelCreated( level );
 		if (tracksPower() && !RegionRules.goldPilesAllowed( regions.cycleOf( RegionRules.regionOf( Dungeon.depth ) ) )) {
 			PowerScan.removeGoldPiles( level );
@@ -459,6 +510,7 @@ public class Labyrinth {
 
 	//Runs as a mob starts dying: in a reshuffled region gear of statues and mimics turns into a potion or scroll.
 	public static void beforeMobDeath( Mob mob ) {
+		CorruptionFront.onMobDeath( mob );
 		EssenceDrops.onMobDeath( mob );
 		Sanctuary.onMobDeath( mob );
 		Guide.refresh();

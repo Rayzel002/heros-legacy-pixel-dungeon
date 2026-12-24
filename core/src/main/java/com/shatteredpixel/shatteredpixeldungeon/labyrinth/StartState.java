@@ -42,6 +42,9 @@ public class StartState implements Bundlable {
 	private static final String EXP_PAID = "exp_paid";
 	private static final String EXP_EARNED = "exp_earned";
 	private static final String INTRO_SHOWN = "intro_shown";
+	private static final String SACRED_LAIR = "sacred_lair";
+	private static final String KIT_GRANTED = "kit_granted";
+	private static final String SP_UNLOCKED = "sp_unlocked";
 
 	//false while the character has no class yet
 	public boolean classChosen = true;
@@ -60,6 +63,12 @@ public class StartState implements Bundlable {
 	public int expEarned = 0;
 	//the short town story was shown; a new character has not seen it, a save without the flag has
 	public boolean introShown = false;
+	//the lair whose sacred items the hero may hold (they crumble on leaving it), -1 for none
+	public int sacredLair = -1;
+	//the class kit was given at the absorb; it comes only once and a Sanctuary reset keeps it
+	public boolean kitGranted = false;
+	//the first sacred beast died: the soul power bar shows in the status pane from now on
+	public boolean spUnlocked = false;
 
 	//The experience a kill in this lair gives: nothing once the lair is paid.
 	public int expFor( int lair, int base ) {
@@ -73,6 +82,7 @@ public class StartState implements Bundlable {
 	//A beast died: only its lair stays open.
 	public void recordKill( int lair ) {
 		killedBeast = lair;
+		spUnlocked = true;
 	}
 
 	//The kill's essence was absorbed as the core: the Sanctuary is done.
@@ -83,6 +93,7 @@ public class StartState implements Bundlable {
 	}
 
 	//Back to a fresh Sanctuary (a death before any core): every lair open, nothing killed. The class stays as it is.
+	//spUnlocked stays: the bar, once shown, is never taken away.
 	public void resetSanctuary() {
 		killedBeast = -1;
 		lastLair = -1;
@@ -101,6 +112,7 @@ public class StartState implements Bundlable {
 			state.restoreFromBundle( parent.getBundle( KEY ) );
 		} else {
 			state.sanctuaryDone = hasCore;
+			state.spUnlocked = hasCore;
 			state.introShown = true;
 		}
 		return state;
@@ -117,6 +129,9 @@ public class StartState implements Bundlable {
 		bundle.put( EXP_PAID, expPaid );
 		bundle.put( EXP_EARNED, expEarned );
 		bundle.put( INTRO_SHOWN, introShown );
+		bundle.put( SACRED_LAIR, sacredLair );
+		bundle.put( KIT_GRANTED, kitGranted );
+		bundle.put( SP_UNLOCKED, spUnlocked );
 	}
 
 	@Override
@@ -130,5 +145,10 @@ public class StartState implements Bundlable {
 		expPaid = bundle.contains( EXP_PAID ) ? bundle.getInt( EXP_PAID ) : 0;
 		expEarned = bundle.contains( EXP_EARNED ) ? bundle.getInt( EXP_EARNED ) : 0;
 		introShown = !bundle.contains( INTRO_SHOWN ) || bundle.getBoolean( INTRO_SHOWN );
+		sacredLair = bundle.contains( SACRED_LAIR ) ? bundle.getInt( SACRED_LAIR ) : -1;
+		kitGranted = bundle.contains( KIT_GRANTED ) && bundle.getBoolean( KIT_GRANTED );
+		//a state saved before the bar existed: unlocked when it already got that far
+		spUnlocked = bundle.contains( SP_UNLOCKED ) ? bundle.getBoolean( SP_UNLOCKED )
+				: sanctuaryDone || coreBeast >= 0 || killedBeast >= 0;
 	}
 }

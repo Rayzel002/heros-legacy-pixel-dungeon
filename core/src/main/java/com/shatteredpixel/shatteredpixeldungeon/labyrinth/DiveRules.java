@@ -59,9 +59,11 @@ public class DiveRules {
 		IGNORE
 	}
 
-	public static DeathPlan planDeath( int depth, boolean redirectPending ) {
+	//runEnds: the town has fallen, so this death is the real one (Shattered's own, which deletes the save).
+	public static DeathPlan planDeath( int depth, boolean redirectPending, boolean runEnds ) {
 		if (depth < 0) return DeathPlan.NORMAL;
 		if (redirectPending) return DeathPlan.IGNORE;
+		if (runEnds) return DeathPlan.NORMAL;
 		return depth == 0 ? DeathPlan.SAFE_RETURN : DeathPlan.REDIRECT;
 	}
 

@@ -90,6 +90,7 @@ public class EssenceHooks {
 		HoldVerb.onHolderMoved( hero, from );
 		MomentumVerb.onHeroMoved( hero, from );
 		Footprints.onHeroMoved( hero, from );
+		Bushes.onHeroMoved( hero, from );
 		LairLevel.onHeroMoved( hero );
 	}
 

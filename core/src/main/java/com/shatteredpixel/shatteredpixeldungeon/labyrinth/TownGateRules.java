@@ -29,12 +29,14 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 //dungeon and opens only for a hero who has one. No engine imports, so they are unit-tested.
 public class TownGateRules {
 
-	public static boolean shrineOpen( boolean hasCore, boolean sanctuaryDone ) {
-		return SanctuaryRules.gateLeadsToSanctuary( hasCore, sanctuaryDone );
+	//Open until the character has a core, and after it until the shrine keeper has taught the class (the hero may
+	//have left the Sanctuary without talking to him).
+	public static boolean shrineOpen( boolean hasCore, boolean sanctuaryDone, boolean taughtClass ) {
+		return SanctuaryRules.gateLeadsToSanctuary( hasCore, sanctuaryDone ) || !taughtClass;
 	}
 
 	public static boolean guildOpen( boolean hasCore, boolean sanctuaryDone ) {
-		return !shrineOpen( hasCore, sanctuaryDone );
+		return !SanctuaryRules.gateLeadsToSanctuary( hasCore, sanctuaryDone );
 	}
 
 	//The well shows a barricade exactly while it refuses entry.

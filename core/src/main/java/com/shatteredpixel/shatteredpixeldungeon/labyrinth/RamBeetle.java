@@ -27,6 +27,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
@@ -66,9 +67,15 @@ public class RamBeetle extends Mob {
 	private int backoffs = 0;
 	//True only while the charge's blow is being struck, so it uses the charge's stronger damage.
 	private boolean chargeBlow = false;
+	//True only while a raging ram's blow lands on this beetle: the blow ignores its armour.
+	private boolean bareBlow = false;
 
 	@Override
 	protected boolean act() {
+		if (sleepingDeeply()) {
+			spend( TICK );
+			return true;
+		}
 		if (state != HUNTING || paralysed > 0) chargeCell = -1;
 		if (paralysed <= 0 && cooldown > 0) cooldown--;
 		return super.act();
@@ -82,6 +89,7 @@ public class RamBeetle extends Mob {
 
 	@Override
 	public int drRoll() {
+		if (bareBlow) return 0;
 		return super.drRoll() + Random.NormalIntRange( RamBeetleRules.ARMOR_MIN, RamBeetleRules.ARMOR_MAX );
 	}
 
@@ -89,6 +97,55 @@ public class RamBeetle extends Mob {
 	public int attackSkill( Char target ) {
 		//the wind-up is the dodge: a charge blow that reaches its target cannot be evaded by stats
 		return chargeBlow ? INFINITE_ACCURACY : 12;
+	}
+
+	//The quarry's herd sleeps through noise and stealth rolls; only a disturbance (see wakeHerd) rouses it.
+	private boolean sleepingDeeply() {
+		return Dungeon.hero != null && state == SLEEPING
+				&& RamBeetleRules.sleepsDeeply( SanctuaryRules.lairOf( Dungeon.depth, Dungeon.branch ), true );
+	}
+
+	//Wakes every sleeping beetle of the quarry at once, hunting the hero.
+	static void wakeHerd( RamBeetleRules.Disturbance event ) {
+		Hero hero = Dungeon.hero;
+		if (hero == null || Dungeon.level == null) return;
+		if (SanctuaryRules.lairOf( Dungeon.depth, Dungeon.branch ) != 0) return;
+		boolean beside = false;
+		java.util.ArrayList<RamBeetle> asleep = new java.util.ArrayList<>();
+		for (Mob mob : Dungeon.level.mobs.toArray( new Mob[0] )) {
+			if (!( mob instanceof RamBeetle ) || mob.state != mob.SLEEPING || !mob.isAlive()) continue;
+			asleep.add( (RamBeetle) mob );
+			if (Dungeon.level.adjacent( mob.pos, hero.pos )) beside = true;
+		}
+		if (asleep.isEmpty() || !RamBeetleRules.herdWakes( event, beside )) return;
+		for (RamBeetle beetle : asleep) beetle.rouse( hero );
+	}
+
+	private void rouse( Hero hero ) {
+		enemy = hero;
+		enemySeen = true;
+		notice();
+		state = HUNTING;
+		target = hero.pos;
+	}
+
+	//Hero.move, through LairLevel: a step beside a sleeper wakes the herd.
+	static void onHeroMoved() {
+		wakeHerd( RamBeetleRules.Disturbance.HERO_STEPPED );
+	}
+
+	@Override
+	public void damage( int dmg, Object src ) {
+		boolean wasAsleep = state == SLEEPING;
+		super.damage( dmg, src );
+		if (wasAsleep) wakeHerd( RamBeetleRules.Disturbance.HURT );
+	}
+
+	//Rage's roar (the scroll being read) wakes all of them, whatever reaches this one.
+	@Override
+	public void beckon( int cell ) {
+		wakeHerd( RamBeetleRules.Disturbance.SCROLL_READ );
+		super.beckon( cell );
 	}
 
 	//True while it is rearing up for a charge.
@@ -110,11 +167,24 @@ public class RamBeetle extends Mob {
 	//The charge's blow: stronger damage, 2 per tile, and it always hits.
 	void chargeStrike( Char victim, int tiles ) {
 		chargeBlow = true;
+		boolean bare = RamBeetleRules.rageRam( buff( Amok.class ) != null, victim instanceof RamBeetle );
+		if (bare) ( (RamBeetle) victim ).bareBlow = true;
 		try {
 			attack( victim, 1f, RamBeetleRules.chargeBonus( tiles ), 1f );
 		} finally {
 			chargeBlow = false;
+			if (bare) ( (RamBeetle) victim ).bareBlow = false;
 		}
+	}
+
+	//The sacred Rage scroll lasts longer in the quarry: a buff lasts its duration times the target's resistance.
+	@Override
+	public float resist( Class effect ) {
+		float result = super.resist( effect );
+		if (effect == Amok.class) {
+			result *= SacredRules.amokFactor( SanctuaryRules.lairOf( Dungeon.depth, Dungeon.branch ) );
+		}
+		return result;
 	}
 
 	@Override
@@ -257,6 +327,7 @@ public class RamBeetle extends Mob {
 	private void finishCharge( MomentumRules.ChargePlan plan, Char victim, int[] cells, int start, int aim ) {
 		if (victim != null && victim.isAlive()) {
 			if (victim instanceof Hero && ClashVerb.beetleInto( this, (Hero) victim, plan.tiles )) return;
+			if (victim instanceof RamBeetle && ClashVerb.rageInto( this, (RamBeetle) victim, plan.tiles )) return;
 			chargeStrike( victim, plan.tiles );
 		} else if (plan.outcome == MomentumRules.Outcome.STOP && clashWithBeetle( plan, cells, start, aim )) {
 			return;

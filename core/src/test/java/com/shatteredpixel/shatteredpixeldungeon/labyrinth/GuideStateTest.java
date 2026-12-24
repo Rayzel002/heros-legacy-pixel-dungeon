@@ -51,6 +51,7 @@ class GuideStateTest {
 		state.talkedClerk = true;
 		state.enteredLair = true;
 		state.tookPortal = true;
+		state.taughtClass = true;
 		state.pages = 5;
 		Bundle bundle = new Bundle();
 		bundle.put( GuideState.KEY, state );
@@ -61,6 +62,7 @@ class GuideStateTest {
 		assertTrue( loaded.talkedClerk );
 		assertTrue( loaded.enteredLair );
 		assertTrue( loaded.tookPortal );
+		assertTrue( loaded.taughtClass );
 		assertEquals( 5, loaded.pages );
 	}
 
@@ -96,6 +98,22 @@ class GuideStateTest {
 		assertTrue( m[3] );
 		assertFalse( m[4] );
 		assertFalse( m[5] );
+		assertFalse( m[6] );
+	}
+
+	@Test
+	void aSaveFromBeforeTheClassTalkTakesItFromThePortal() {
+		Bundle dived = new Bundle();
+		dived.put( "took_portal", true );
+		Bundle fresh = new Bundle();
+		fresh.put( "took_portal", false );
+		GuideState a = new GuideState();
+		a.restoreFromBundle( dived );
+		GuideState b = new GuideState();
+		b.restoreFromBundle( fresh );
+
+		assertTrue( a.taughtClass );
+		assertFalse( b.taughtClass );
 	}
 
 	@Test
@@ -123,10 +141,45 @@ class GuideStateTest {
 	@Test
 	void anOldBundleWithTheMostPagesIsClamped() {
 		Bundle inner = new Bundle();
-		inner.put( "pages", 7 );
+		inner.put( "pages", GuideRules.PAGES + 5 );
 		GuideState state = new GuideState();
 		state.restoreFromBundle( inner );
 
 		assertEquals( GuideRules.PAGES, state.pages );
+	}
+
+	@Test
+	void aFreshStateHasToldTheMentorNothing() {
+		assertEquals( -1, new GuideState().mentorTold );
+	}
+
+	@Test
+	void theToldStepSurvivesABundle() {
+		GuideState state = new GuideState();
+		state.mentorTold = 3;
+		Bundle bundle = new Bundle();
+		bundle.put( GuideState.KEY, state );
+
+		assertEquals( 3, GuideState.load( bundle, new boolean[GuideRules.MILESTONES] ).mentorTold );
+	}
+
+	@Test
+	void anOldBundleWithoutTheToldStepDoesNotLightTheMentor() {
+		GuideState state = new GuideState();
+		state.restoreFromBundle( new Bundle() );
+
+		assertEquals( GuideRules.DONE, state.mentorTold );
+	}
+
+	@Test
+	void aMigratedSaveHasToldTheMentorItsCurrentStep() {
+		boolean[] migrated = GuideRules.migrate( 2, 2, true, true, 3 );
+
+		assertEquals( GuideRules.step( migrated ), GuideState.load( new Bundle(), migrated ).mentorTold );
+	}
+
+	@Test
+	void aMigratedNewCharacterStillHasTheFirstStepToHear() {
+		assertEquals( -1, GuideState.load( new Bundle(), GuideRules.migrate( -1, -1, false, false, 0 ) ).mentorTold );
 	}
 }

@@ -114,10 +114,19 @@ class SanctuaryRulesTest {
 	}
 
 	@Test
-	void portalGoesToTheDungeonOnlyInTheSanctuary() {
-		assertTrue( SanctuaryRules.portalLeadsToDungeon( 0, 3 ) );
-		assertFalse( SanctuaryRules.portalLeadsToDungeon( 4, 0 ) );
-		assertFalse( SanctuaryRules.portalLeadsToDungeon( 0, 0 ) );
+	void aHeroComingHomeByPortalStandsOnTheArrivalCellBesideTheKeeper() {
+		assertEquals( 77, SanctuaryRules.portalArrival( true, 12, 77 ) );
+		assertEquals( 12, SanctuaryRules.portalArrival( false, 12, 77 ) );
+	}
+
+	@Test
+	void aHeroLoadedIntoARebuiltHubLandsOnTheArrivalCell() {
+		//an old hub's saved cell (here beyond the new, smaller map) means nothing after the rebuild
+		assertEquals( 200, SanctuaryRules.rebuiltArrival( 2000, true, true, 200 ) );
+		assertEquals( 200, SanctuaryRules.rebuiltArrival( 5, true, true, 200 ) );
+		//coming back from a lair keeps the gate spot; an untouched hub keeps the hero where they are
+		assertEquals( 5, SanctuaryRules.rebuiltArrival( 5, true, false, 200 ) );
+		assertEquals( 5, SanctuaryRules.rebuiltArrival( 5, false, true, 200 ) );
 	}
 
 	@Test
@@ -185,11 +194,44 @@ class SanctuaryRulesTest {
 		assertFalse( SanctuaryRules.opensQuarryDoor( 0, true, 0, false ) );
 	}
 
+	private static int cell( int x, int y ) {
+		return y * SanctuaryLayout.lairWidth( 0 ) + x;
+	}
+
+	@Test
+	void theQuarryBeastStaysDormantUntilTheHeroIsInsideItsRoom() {
+		assertTrue( SanctuaryRules.beastStaysDormant( 0, cell( 7, 19 ), true ) );
+		assertTrue( SanctuaryRules.beastStaysDormant( 0, cell( 7, 14 ), true ), "the doorway is not inside" );
+		assertTrue( SanctuaryRules.beastStaysDormant( 0, cell( 7, 15 ), true ) );
+		assertFalse( SanctuaryRules.beastStaysDormant( 0, cell( 7, 13 ), true ) );
+		assertFalse( SanctuaryRules.beastStaysDormant( 0, SanctuaryLayout.beastCell( 0 ), true ) );
+	}
+
+	@Test
+	void anAwakeBeastIsNeverHeldDormant() {
+		assertFalse( SanctuaryRules.beastStaysDormant( 0, cell( 7, 19 ), false ) );
+	}
+
+	@Test
+	void otherLairsAndNoHeroAreNotHeldDormant() {
+		assertFalse( SanctuaryRules.beastStaysDormant( 1, 5, true ) );
+		assertFalse( SanctuaryRules.beastStaysDormant( 0, -1, true ) );
+	}
+
 	@Test
 	void noOpeningInOtherLairs() {
 		for (int lair = -1; lair < SanctuaryRules.LAIRS; lair++) {
 			if (lair == 0) continue;
 			assertFalse( SanctuaryRules.opensQuarryDoor( lair, true, 0, true ), "lair " + lair );
+		}
+	}
+
+	@Test
+	void anOldQuarryWithoutTheBarbarianGetsHimAndNoOtherLairDoes() {
+		assertTrue( SanctuaryRules.needsBarbarian( 0, false ) );
+		assertFalse( SanctuaryRules.needsBarbarian( 0, true ) );
+		for (int lair = 1; lair < SanctuaryRules.LAIRS; lair++) {
+			assertFalse( SanctuaryRules.needsBarbarian( lair, false ), "lair " + lair );
 		}
 	}
 }

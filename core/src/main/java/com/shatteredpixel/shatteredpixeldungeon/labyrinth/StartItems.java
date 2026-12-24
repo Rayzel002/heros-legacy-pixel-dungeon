@@ -25,14 +25,18 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Waterskin;
+import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.Food;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRage;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Cudgel;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Dagger;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Gloves;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Rapier;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WornShortsword;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingStone;
 
 //Turns the item names used by StartRules and ShopStock into new, plain items:
 //+0, not cursed, no enchantment (nothing here is rolled).
@@ -49,6 +53,10 @@ class StartItems {
 			case "Gloves": return new Gloves();
 			case "Rapier": return new Rapier();
 			case "ClothArmor": return new ClothArmor();
+			case "PotionOfHealing": return new PotionOfHealing();
+			case "ScrollOfRage": return new ScrollOfRage();
+			case "ThrowingStone": return new ThrowingStone();
+			case "BrokenSeal": return new BrokenSeal();
 			default: throw new IllegalArgumentException( "no start item " + key );
 		}
 	}

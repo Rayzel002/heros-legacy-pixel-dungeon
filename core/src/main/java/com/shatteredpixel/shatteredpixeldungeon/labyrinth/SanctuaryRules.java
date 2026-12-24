@@ -44,6 +44,11 @@ public class SanctuaryRules {
 		return isSanctuary( depth, branch ) && branch >= FIRST_LAIR_BRANCH ? branch - FIRST_LAIR_BRANCH : -1;
 	}
 
+	//An old quarry (saved before the dying barbarian existed) is topped up with him; no other lair has one.
+	public static boolean needsBarbarian( int lair, boolean present ) {
+		return lair == 0 && !present;
+	}
+
 	public static int branchOf( int lair ) {
 		return FIRST_LAIR_BRANCH + lair;
 	}
@@ -70,14 +75,20 @@ public class SanctuaryRules {
 		return keys;
 	}
 
-	//The portal in a lair goes to the first floor of the dungeon; anywhere else it goes home.
-	public static boolean portalLeadsToDungeon( int depth, int branch ) {
-		return isSanctuary( depth, branch );
+	//A hero who comes home by the lair portal stands on the hub's arrival cell, beside the shrine keeper.
+	public static int portalArrival( boolean byPortal, int heroPos, int arrivalCell ) {
+		return byPortal ? arrivalCell : heroPos;
 	}
 
 	//Coming back into the hub the hero stands on the first gate by default; put them at the gate of the lair they left.
 	public static int hubArrival( int heroPos, int defaultGate, int lastLair, int lastLairGate ) {
 		return lastLair >= 0 && heroPos == defaultGate ? lastLairGate : heroPos;
+	}
+
+	//A hub saved at another size was rebuilt: when the game is loaded inside it, the saved cell means nothing, so the
+	//hero stands on the arrival cell. Returning from a lair or arriving from the town keeps its own spot.
+	public static int rebuiltArrival( int heroPos, boolean rebuilt, boolean continuing, int arrivalCell ) {
+		return rebuilt && continuing ? arrivalCell : heroPos;
 	}
 
 	//A hero who arrives on the way back to the town (coming in from it) steps off the stairs onto the arrival cell.
@@ -112,5 +123,11 @@ public class SanctuaryRules {
 	//The quarry's locked door (lair 0) opens when the last ram beetle dies. otherLivingBeetles excludes the dying one.
 	public static boolean opensQuarryDoor( int lair, boolean isRamBeetle, int otherLivingBeetles, boolean doorLocked ) {
 		return lair == 0 && isRamBeetle && otherLivingBeetles == 0 && doorLocked;
+	}
+
+	//A sleeping beast behind the quarry's door ignores noise, sight and Rage's roar until the hero is inside its room.
+	public static boolean beastStaysDormant( int lair, int heroCell, boolean asleep ) {
+		return asleep && heroCell >= 0 && SanctuaryLayout.lockedDoorCell( lair ) >= 0
+				&& !SanctuaryLayout.inBeastRoom( lair, heroCell );
 	}
 }

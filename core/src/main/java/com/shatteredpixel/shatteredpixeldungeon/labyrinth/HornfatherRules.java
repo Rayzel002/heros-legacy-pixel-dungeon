@@ -87,13 +87,39 @@ public class HornfatherRules {
 		return winded ? 0 : base;
 	}
 
-	//What a pillar becomes after the raged beast stuns itself on it: whole -> cracked -> rubble floor. Before the
-	//rage, and for any other terrain, nothing changes.
-	public static int pillarAfterStun( int terrain, boolean raged ) {
-		if (!raged) return terrain;
-		if (terrain == Terrain.STATUE) return Terrain.STATUE_SP;
-		if (terrain == Terrain.STATUE_SP) return Terrain.EMPTY_DECO;
-		return terrain;
+	public static boolean isPillar( int terrain ) {
+		return terrain == Terrain.STATUE || terrain == Terrain.STATUE_SP;
+	}
+
+	//Damage points a giant stump takes per ram: 1 in phase 1, 2 once raged.
+	public static final int RAM_DAMAGE = 1;
+	public static final int RAGE_RAM_DAMAGE = 2;
+	//A giant shows cracks at this many points and splits into logs at the second.
+	public static final int GIANT_CRACKED = 2;
+	public static final int GIANT_SPLIT = 4;
+
+	//A rotten cluster breaks stump by stump: a ram changes only the stump (cell) it hit. Not raged: a whole stump
+	//cracks and a cracked one splits into passable logs. Raged: any stump splits at once. Other terrain never changes.
+	public static int clusterStumpAfterRam( int terrain, boolean raged ) {
+		if (!isPillar( terrain )) return terrain;
+		return terrain == Terrain.STATUE && !raged ? Terrain.STATUE_SP : Terrain.EMPTY_DECO;
+	}
+
+	public static int ramDamage( boolean raged ) {
+		return raged ? RAGE_RAM_DAMAGE : RAM_DAMAGE;
+	}
+
+	//The giant's points before a ram: the saved count, but never less than its tiles show (an old save, cracked by
+	//the earlier whole-block rule, holds no count).
+	public static int giantPoints( int stored, int terrain ) {
+		int shown = terrain == Terrain.EMPTY_DECO ? GIANT_SPLIT : terrain == Terrain.STATUE_SP ? GIANT_CRACKED : 0;
+		return Math.max( stored, shown );
+	}
+
+	//What all four cells of a giant show at that many points.
+	public static int giantTerrain( int points ) {
+		if (points >= GIANT_SPLIT) return Terrain.EMPTY_DECO;
+		return points >= GIANT_CRACKED ? Terrain.STATUE_SP : Terrain.STATUE;
 	}
 
 	public static int cooldown( boolean raged ) {

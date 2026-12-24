@@ -177,8 +177,24 @@ class MessageKeysTest {
 				String key = "labyrinth.sacredbeast." + kind.id() + suffix;
 				if (!has( key )) missing.add( key );
 			}
-			String glimpse = "labyrinth.sanctuaryclerk.glimpse_" + kind.lair();
-			if (!has( glimpse )) missing.add( glimpse );
+			for (String key : new String[]{ "labyrinth.hallproptilemap.name_" + kind.lair(), "labyrinth.hallproptilemap.desc_" + kind.lair() }) {
+				if (!has( key )) missing.add( key );
+			}
+		}
+		assertAll( missing );
+	}
+
+	@Test
+	void gateConfirmWindowTextsExistForAllSixLairs() {
+		List<String> missing = new ArrayList<>();
+		for (int lair = 0; lair < SanctuaryRules.LAIRS; lair++) {
+			for (String prefix : new String[]{ "gate_title_", "gate_body_" }) {
+				String key = "labyrinth.sanctuaryhublevel." + prefix + lair;
+				if (!has( key )) missing.add( key );
+			}
+		}
+		for (String key : new String[]{ "labyrinth.sanctuaryhublevel.gate_enter", "labyrinth.sanctuaryhublevel.gate_wait" }) {
+			if (!has( key )) missing.add( key );
 		}
 		assertAll( missing );
 	}
@@ -186,10 +202,10 @@ class MessageKeysTest {
 	@Test
 	void sanctuaryTextsExist() {
 		List<String> missing = new ArrayList<>();
-		for (String key : new String[]{ "labyrinth.sanctuaryclerk.name", "labyrinth.sanctuaryclerk.desc",
-				"labyrinth.sanctuaryclerk.line", "labyrinth.sanctuaryhublevel.closed", "labyrinth.sanctuaryhublevel.sealed",
+		for (String key : new String[]{ "labyrinth.shrinekeeper.name", "labyrinth.shrinekeeper.desc",
+				"labyrinth.shrinekeeper.line", "labyrinth.shrinekeeper.line_plaques", "labyrinth.shrinekeeper.class_warrior", "labyrinth.shrinekeeper.class_generic", "labyrinth.sanctuaryhublevel.closed", "labyrinth.sanctuaryhublevel.sealed",
 				"labyrinth.sanctuary.beast_falls", "labyrinth.sanctuary.twin_fades", "labyrinth.sanctuary.portal_opens",
-				"labyrinth.sanctuary.reset", "labyrinth.essenceitem.desc_aspect", "labyrinth.portal.body_dungeon",
+				"labyrinth.sanctuary.reset", "labyrinth.essenceitem.desc_aspect",
 				"labyrinth.debugmenu.jump_hub", "labyrinth.debugmenu.sanctuary_reset" }) {
 			if (!has( key )) missing.add( key );
 		}
@@ -256,5 +272,100 @@ class MessageKeysTest {
 			if (!has( key )) missing.add( key );
 		}
 		assertAll( missing );
+	}
+
+	@Test
+	void warriorSliceTextsExist() {
+		List<String> missing = new ArrayList<>();
+		for (String key : new String[]{ "labyrinth.dyingbarbarian.name", "labyrinth.dyingbarbarian.desc",
+				"labyrinth.dyingbarbarian.name_body", "labyrinth.dyingbarbarian.desc_body",
+				"labyrinth.dyingbarbarian.line_last", "labyrinth.sacreditems.vanish",
+				"labyrinth.classkit.granted", "labyrinth.classkit.granted_loose",
+				"labyrinth.wndclassoffer.title", "labyrinth.wndclassoffer.body",
+				"labyrinth.wndclassoffer.accept", "labyrinth.wndclassoffer.decline",
+				"labyrinth.classgrant.became", "labyrinth.hallproptilemap.desc_0" }) {
+			if (!has( key )) missing.add( key );
+		}
+		assertAll( missing );
+	}
+
+	@Test
+	void hallTextsExist() {
+		List<String> missing = new ArrayList<>();
+		for (int lair = 0; lair < SanctuaryRules.LAIRS; lair++) {
+			for (String part : new String[]{ "name_", "desc_" }) {
+				String key = "labyrinth.hallproptilemap." + part + lair;
+				if (!has( key )) missing.add( key );
+			}
+		}
+		for (String what : new String[]{ "statue", "brazier", "altar", "stair" }) {
+			for (String part : new String[]{ "name_", "desc_" }) {
+				String key = "labyrinth.hallproptilemap." + part + what;
+				if (!has( key )) missing.add( key );
+			}
+		}
+		for (String key : new String[]{ "labyrinth.hallcandletilemap.name", "labyrinth.hallcandletilemap.desc" }) {
+			if (!has( key )) missing.add( key );
+		}
+		assertAll( missing );
+		//plain short English: no em dashes in anything the hall shows
+		for (String key : TEXT.stringPropertyNames()) {
+			if (key.startsWith( "labyrinth.hall" ) || key.startsWith( "labyrinth.sanctuaryhublevel.rock_" )
+					|| key.startsWith( "labyrinth.sanctuaryhublevel.way_home_" )) {
+				assertTrue( !TEXT.getProperty( key ).contains( "\u2014" ), "em dash in " + key );
+			}
+		}
+	}
+
+	private static final String[] GROVE_TILES = { "split", "litter", "fern", "trampled", "trunk" };
+
+	@Test
+	void groveTextsExist() {
+		List<String> missing = new ArrayList<>();
+		for (String tile : GROVE_TILES) {
+			for (String part : new String[]{ "_name", "_desc" }) {
+				String key = "labyrinth.lairlevel." + tile + part;
+				if (!has( key )) missing.add( key );
+			}
+		}
+		assertAll( missing );
+	}
+
+	private static final String[] GIANT_KEYS = { "labyrinth.giantstumptilemap.whole_name",
+			"labyrinth.giantstumptilemap.whole_desc", "labyrinth.giantstumptilemap.cracked_name",
+			"labyrinth.giantstumptilemap.cracked_desc" };
+
+	@Test
+	void giantStumpTextsExist() {
+		List<String> missing = new ArrayList<>();
+		for (String key : GIANT_KEYS) if (!has( key )) missing.add( key );
+		assertAll( missing );
+	}
+
+	//Lair 0 is a hollow stump grove now: none of its texts may still speak of the old quarry.
+	@Test
+	void lairZeroTextsSayNoQuarryPillarStone() {
+		String[] keys = { "labyrinth.sanctuaryhublevel.gate_body_0", "labyrinth.hallproptilemap.desc_0",
+				"labyrinth.sacredbeast.hornfather_desc", "labyrinth.hornfatherbehaviour.pillar",
+				"labyrinth.hornfatherbehaviour.rage", "labyrinth.hornfatherbehaviour.rage_hint",
+				"labyrinth.hornfatherbehaviour.crack", "labyrinth.hornfatherbehaviour.shatter",
+				"labyrinth.lairlevel.pillars", "labyrinth.lairlevel.pillar_name", "labyrinth.lairlevel.pillar_desc",
+				"labyrinth.lairlevel.cracked_name", "labyrinth.lairlevel.cracked_desc", "labyrinth.dyingbarbarian.desc",
+				"labyrinth.dyingbarbarian.desc_body" };
+		List<String> bad = new ArrayList<>();
+		List<String> all = new ArrayList<>( java.util.Arrays.asList( keys ) );
+		all.addAll( java.util.Arrays.asList( GIANT_KEYS ) );
+		for (String tile : GROVE_TILES) {
+			all.add( "labyrinth.lairlevel." + tile + "_name" );
+			all.add( "labyrinth.lairlevel." + tile + "_desc" );
+		}
+		for (String key : all) {
+			String text = TEXT.getProperty( key, "" ).toLowerCase( Locale.ENGLISH );
+			if (text.isEmpty() || text.contains( "quarry" ) || text.contains( "pillar" ) || text.contains( "stone" )
+					|| text.contains( "—" )) {
+				bad.add( key );
+			}
+		}
+		assertTrue( bad.isEmpty(), "texts still about the quarry, or with an em dash: " + bad );
 	}
 }

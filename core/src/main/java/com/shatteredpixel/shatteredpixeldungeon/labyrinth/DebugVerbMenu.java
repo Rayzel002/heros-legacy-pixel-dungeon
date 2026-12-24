@@ -103,7 +103,7 @@ final class DebugVerbMenu {
 			GLog.w( Messages.get( DebugVerbMenu.class, lamprey ? "no_water" : "no_room" ) );
 			return;
 		}
-		Mob mob = Reflection.newInstance( type );
+		Mob mob = Labyrinth.scaleForCycle( Reflection.newInstance( type ) );
 		if (mob == null) {
 			GLog.w( Messages.get( DebugVerbMenu.class, "failed" ) );
 			return;

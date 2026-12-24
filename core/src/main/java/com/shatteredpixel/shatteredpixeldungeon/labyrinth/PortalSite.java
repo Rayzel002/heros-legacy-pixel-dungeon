@@ -81,4 +81,33 @@ final class PortalSite {
 		}
 		return best;
 	}
+
+	//The portal of a lair: the wall pair on the topmost wall row that has open floor below both cells,
+	//closest to the middle of the room (ties go to the lowest cell). Returns its left cell, or -1.
+	static int lairSite( boolean[] wall, boolean[] open, boolean[] blocked, int width ) {
+		for (int y = 0; ( y + 1 ) * width < wall.length; y++) {
+			int best = -1;
+			double bestOff = Double.MAX_VALUE;
+			for (int x = 0; x + 1 < width; x++) {
+				int cell = y * width + x;
+				if (!wall[cell] || !wall[cell + 1] || blocked[cell] || blocked[cell + 1]
+						|| !open[cell + width] || !open[cell + 1 + width]) {
+					continue;
+				}
+				double off = Math.abs( x + 1 - width / 2.0 );
+				if (off < bestOff) {
+					bestOff = off;
+					best = cell;
+				}
+			}
+			if (best >= 0) return best;
+		}
+		return -1;
+	}
+
+	//Pixels to slide the portal picture right so it sits on the centre column of an odd-width room
+	//(a 2-cell pair can only straddle two columns). 0 when the pair is already centred.
+	static float lairShift( int leftX, int width ) {
+		return (float) ( ( width / 2.0 - ( leftX + 1 ) ) * 16 );
+	}
 }

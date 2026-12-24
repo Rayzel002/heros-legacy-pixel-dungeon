@@ -436,6 +436,7 @@ public abstract class Level implements Bundlable {
 			CustomTilemap vis = (CustomTilemap)p;
 			customWalls.add(vis);
 		}
+		com.shatteredpixel.shatteredpixeldungeon.labyrinth.Portal.relayer( customWalls, customTerrain ); //Labyrinth hook
 		
 		collection = bundle.getCollection( MOBS );
 		for (Bundlable m : collection) {

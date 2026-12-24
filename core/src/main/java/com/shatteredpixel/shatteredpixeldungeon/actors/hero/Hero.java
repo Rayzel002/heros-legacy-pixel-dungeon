@@ -1193,7 +1193,8 @@ public class Hero extends Char {
 					if (item instanceof Dewdrop
 							|| item instanceof TimekeepersHourglass.sandBag
 							|| item instanceof DriedRose.Petal
-							|| item instanceof Key) {
+							|| item instanceof Key
+							|| item instanceof com.shatteredpixel.shatteredpixeldungeon.labyrinth.EssenceItem) { //Labyrinth hook: essences open their own window
 						//Do Nothing
 					} else {
 						GLog.newLine();
@@ -1657,6 +1658,8 @@ public class Hero extends Char {
 				|| buff(TimeStasis.class) != null) {
 			return;
 		}
+
+		dmg = com.shatteredpixel.shatteredpixeldungeon.labyrinth.Labyrinth.trapHitOnHero( dmg, src ); //Labyrinth hook
 
 		//regular damage interrupt, triggers on any damage except specific mild DOT effects
 		// unless the player recently hit 'continue moving', in which case this is ignored

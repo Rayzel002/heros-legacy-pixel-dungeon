@@ -35,12 +35,29 @@ public class FootprintRules {
 
 	public static final float START_ALPHA = 0.55f;
 
-	//seconds from a fresh print to nothing
-	public static final float LIFETIME = 4f;
+	//seconds from a fresh print to nothing (Ray 2026-12-23: 4 s lingered too long)
+	public static final float LIFETIME = 2.2f;
+	//the print stays at full strength this long, then fades for the rest
+	public static final float HOLD = 0.5f;
 
-	//the print's size in pixels, before the camera zoom
-	public static final float LENGTH = 4f;
-	public static final float WIDTH = 3f;
+	//the stamp's size in pixels, before the camera zoom; the long side follows the heading
+	public static final int STAMP_LENGTH = 5;
+	public static final int STAMP_WIDTH = 3;
+
+	//Opacity share of each stamp pixel, [across][along], heel at index 0. Corners are clear and the
+	//rim is lighter than the two darker pads (heel and ball), so it reads as a dent pressed into snow.
+	private static final float[][] STAMP = {
+			{ 0f,   0.45f, 0.5f,  0.6f,  0f   },
+			{ 0.6f, 1f,    0.7f,  1f,    0.6f },
+			{ 0f,   0.45f, 0.5f,  0.6f,  0f   },
+	};
+
+	//a copy, so callers cannot change the stamp
+	public static float[][] stampMask() {
+		float[][] copy = new float[STAMP.length][];
+		for (int i = 0; i < STAMP.length; i++) copy[i] = STAMP[i].clone();
+		return copy;
+	}
 
 	//how far a foot sits to the side of the walking line, as a part of the cell size
 	private static final float SIDE_SHARE = 0.16f;
@@ -77,6 +94,6 @@ public class FootprintRules {
 	//Opacity with the given seconds still to live.
 	public static float alpha( float remaining ) {
 		if (remaining <= 0f) return 0f;
-		return START_ALPHA * Math.min( 1f, remaining / LIFETIME );
+		return START_ALPHA * Math.min( 1f, remaining / (LIFETIME - HOLD) );
 	}
 }

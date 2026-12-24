@@ -31,7 +31,7 @@ import java.util.ArrayList;
 //so a card may be reordered but never renamed.
 public class GuildPrimer implements Bundlable {
 
-	public enum Card { ESSENCE_FLOOR, FIRST_ACTIVE, HELD, MOMENTUM, BRANDED, FIRST_RIDER }
+	public enum Card { ESSENCE_FLOOR, FIRST_ACTIVE, HELD, MOMENTUM, BRANDED, FIRST_RIDER, SOUL_POWER }
 
 	private static final String SEEN = "seen";
 
@@ -42,6 +42,10 @@ public class GuildPrimer implements Bundlable {
 		if (card == null || seen.contains( card )) return false;
 		seen.add( card );
 		return true;
+	}
+
+	public boolean hasSeen( Card card ) {
+		return card != null && seen.contains( card );
 	}
 
 	public Card[] seenInOrder() {

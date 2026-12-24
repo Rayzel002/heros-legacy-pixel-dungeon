@@ -35,7 +35,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Snake;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel;
-import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
@@ -45,8 +44,8 @@ import com.watabou.utils.Reflection;
 
 //One lair of the Sanctuary: a small fixed floor with its beast and the creatures that descend from it.
 //The lair is the branch (SanctuaryRules.lairOf). The fog of war is on. Lairs 1 to 5 use one template and differ
-//in tileset and in who lives there; lair 0 is the quarry: a beetle room, a locked door that opens when the last
-//beetle dies, and the Hornfather's pillar room.
+//in tileset and in who lives there; lair 0 is the stump grove (still "quarry" in code): a beetle room, a locked door that opens when the last
+//beetle dies, and the Hornfather's round room of sap stumps.
 public class LairLevel extends Level {
 
 	private static final String LAIR = "lair";
@@ -65,9 +64,10 @@ public class LairLevel extends Level {
 		return lair;
 	}
 
-	//Tilesets by lair: sewers, prison, caves, city, halls, sewers.
+	//Tilesets by lair: the stump grove, prison, caves, city, halls, sewers.
 	@Override
 	public String tilesTex() {
+		if (GroveTiles.isGrove( lair )) return GroveTiles.TILES;
 		switch (lair) {
 			case 1: return Assets.Environment.TILES_PRISON;
 			case 2: return Assets.Environment.TILES_CAVES;
@@ -93,6 +93,7 @@ public class LairLevel extends Level {
 		System.arraycopy( SanctuaryLayout.lairTiles( lair ), 0, map, 0, length() );
 		transitions.add( new LevelTransition( this, SanctuaryLayout.lairEntranceCell( lair ), LevelTransition.Type.BRANCH_ENTRANCE,
 				0, SanctuaryRules.HUB_BRANCH, LevelTransition.Type.BRANCH_EXIT ) );
+		GroveTiles.ensureLayers( customTiles, customWalls, lair, width(), height() );
 		return true;
 	}
 
@@ -100,7 +101,7 @@ public class LairLevel extends Level {
 	//shrine would die out of water, so the Drowned Mother has snakes until that lair gets its water.
 	static Class<? extends Mob>[] descendantsOf( int lair ) {
 		switch (lair) {
-			case 0: return classes( RamBeetle.class, RamBeetle.class );
+			case 0: return classes( RamBeetle.class, RamBeetle.class, RamBeetle.class, RamBeetle.class );
 			case 1: return classes( Snake.class, Snake.class );
 			case 2: return classes( BrandTick.class, BrandTick.class, BrandTick.class );
 			case 3: return classes( Rat.class, Rat.class );
@@ -123,6 +124,8 @@ public class LairLevel extends Level {
 		for (int i = 0; i < descendants.length && i < cells.length; i++) {
 			place( Reflection.newInstance( descendants[i] ), cells[i] );
 		}
+		int barbarian = SanctuaryLayout.barbarianCell( lair );
+		if (barbarian >= 0) place( new DyingBarbarian(), barbarian );
 	}
 
 	private void place( Mob mob, int cell ) {
@@ -130,23 +133,22 @@ public class LairLevel extends Level {
 		mobs.add( mob );
 	}
 
-	//The quarry's pillars are worth a look: they are gouged by horns.
+	//The grove's stumps, litter, ferns and trunk walls have their own names (the stumps are gouged by horns).
 	@Override
 	public String tileName( int tile ) {
-		if (lair == 0 && tile == Terrain.STATUE_SP) return Messages.get( this, "cracked_name" );
-		if (lair == 0 && tile == Terrain.STATUE) return Messages.get( this, "pillar_name" );
-		return super.tileName( tile );
+		String key = GroveTiles.isGrove( lair ) ? GroveTiles.tileKey( tile ) : null;
+		return key != null ? Messages.get( this, key + "_name" ) : super.tileName( tile );
 	}
 
 	@Override
 	public String tileDesc( int tile ) {
-		if (lair == 0 && tile == Terrain.STATUE_SP) return Messages.get( this, "cracked_desc" );
-		if (lair == 0 && tile == Terrain.STATUE) return Messages.get( this, "pillar_desc" );
-		return super.tileDesc( tile );
+		String key = GroveTiles.isGrove( lair ) ? GroveTiles.tileKey( tile ) : null;
+		return key != null ? Messages.get( this, key + "_desc" ) : super.tileDesc( tile );
 	}
 
 	//Hero.move: the first step into the quarry's boss room says what the pillars are for.
 	static void onHeroMoved( Hero hero ) {
+		RamBeetle.onHeroMoved();
 		if (Dungeon.level instanceof LairLevel) ( (LairLevel) Dungeon.level ).noticePillars( hero.pos );
 	}
 
@@ -168,6 +170,9 @@ public class LairLevel extends Level {
 
 	@Override
 	protected void createItems() {
+		//the quarry's sacred scroll lies unread among the beetles
+		int cell = SanctuaryLayout.sacredItemCell( lair );
+		if (cell >= 0) drop( StartItems.make( "ScrollOfRage" ), cell );
 	}
 
 	@Override
@@ -187,5 +192,12 @@ public class LairLevel extends Level {
 		super.restoreFromBundle( bundle );
 		lair = bundle.getInt( LAIR );
 		pillarHint = bundle.getBoolean( PILLAR_HINT );
+		//the grove's wood rings are rebuilt from the saved map, so an old quarry gets them too
+		//so are the stump overlays: an old quarry's NW and SE pillars (same cells) become giants
+		GroveTiles.ensureLayers( customTiles, customWalls, lair, width(), height() );
+		//an old quarry was saved before the dying barbarian existed: lay him down at his cell
+		boolean present = false;
+		for (Mob mob : mobs) present |= mob instanceof DyingBarbarian;
+		if (SanctuaryRules.needsBarbarian( lair, present )) place( new DyingBarbarian(), SanctuaryLayout.barbarianCell( lair ) );
 	}
 }

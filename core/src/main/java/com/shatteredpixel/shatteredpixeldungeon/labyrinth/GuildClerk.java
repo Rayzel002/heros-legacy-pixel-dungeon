@@ -23,7 +23,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 
 public class GuildClerk extends TownNpc {
 
@@ -33,8 +36,25 @@ public class GuildClerk extends TownNpc {
 
 	@Override
 	protected String line() {
-		return Messages.get( this, TownUnlocks.clerkLineKey(
+		int step = Labyrinth.corruption.step();
+		String key = CorruptionRules.clerkLineKey(
 				TownUnlocks.vialsOpen( Labyrinth.expedition.divesStarted(), Labyrinth.expedition.inDive() ),
-				TownUnlocks.forgeOpen( Labyrinth.regions.everCleared( 0 ) ) ) );
+				TownUnlocks.forgeOpen( Labyrinth.regions.everCleared( 0 ) ), step );
+		return Messages.get( this, key, CorruptionFront.firstCovered( step ), Statistics.deepestFloor,
+				CorruptionRules.deathsLeft( step ) );
+	}
+
+	@Override
+	protected boolean wantsTalk() {
+		return NpcAlertRules.clerk( ClassPathRules.offeredClass( Labyrinth.start.classChosen,
+				Labyrinth.regions.everCleared( 0 ), Labyrinth.start.coreBeast ) != null );
+	}
+
+	//Once the Goo is beaten the clerk offers the class of the core; until then, the usual line.
+	@Override
+	protected Window talkWindow() {
+		String route = ClassPathRules.offeredClass( Labyrinth.start.classChosen, Labyrinth.regions.everCleared( 0 ),
+				Labyrinth.start.coreBeast );
+		return route != null ? new WndClassOffer( HeroClass.valueOf( route ) ) : super.talkWindow();
 	}
 }

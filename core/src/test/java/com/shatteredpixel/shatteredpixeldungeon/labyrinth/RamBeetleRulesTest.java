@@ -176,4 +176,39 @@ class RamBeetleRulesTest {
 		assertEquals( -1, RamBeetleRules.bestLineUpCell( -1, 5, W, LEN, RamBeetleRulesTest::always,
 				RamBeetleRulesTest::always ) );
 	}
+
+	@Test
+	void aRagingRamIntoABeetleIgnoresArmour() {
+		assertTrue( RamBeetleRules.rageRam( true, true ) );
+		assertFalse( RamBeetleRules.rageRam( true, false ), "into the hero keeps armour" );
+		assertFalse( RamBeetleRules.rageRam( false, true ), "a calm ram has no rage blow" );
+		assertFalse( RamBeetleRules.rageRam( false, false ) );
+	}
+
+	@Test
+	void theRageStunMatchesTheClashStunAndThreeRamsCanKillOne() {
+		assertEquals( ClashRules.STUN_TURNS, RamBeetleRules.RAGE_STUN_TURNS );
+		assertTrue( 3 * ( RamBeetleRules.CHARGE_MIN + RamBeetleRules.chargeBonus( 3 ) ) >= RamBeetleRules.HP );
+	}
+
+	@Test
+	void anyDisturbanceExceptAPlainStepWakesTheWholeHerd() {
+		assertTrue( RamBeetleRules.herdWakes( RamBeetleRules.Disturbance.HURT, false ) );
+		assertTrue( RamBeetleRules.herdWakes( RamBeetleRules.Disturbance.SCROLL_TAKEN, false ) );
+		assertTrue( RamBeetleRules.herdWakes( RamBeetleRules.Disturbance.SCROLL_READ, false ) );
+	}
+
+	@Test
+	void aStepWakesTheHerdOnlyBesideASleepingBeetle() {
+		assertTrue( RamBeetleRules.herdWakes( RamBeetleRules.Disturbance.HERO_STEPPED, true ) );
+		assertFalse( RamBeetleRules.herdWakes( RamBeetleRules.Disturbance.HERO_STEPPED, false ) );
+	}
+
+	@Test
+	void onlyTheQuarryHerdSleepsDeeply() {
+		assertTrue( RamBeetleRules.sleepsDeeply( 0, true ) );
+		assertFalse( RamBeetleRules.sleepsDeeply( 0, false ) );
+		assertFalse( RamBeetleRules.sleepsDeeply( 1, true ) );
+		assertFalse( RamBeetleRules.sleepsDeeply( -1, true ) );
+	}
 }

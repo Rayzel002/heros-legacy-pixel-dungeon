@@ -46,6 +46,10 @@ final class RoofSnowRules {
 
 	private RoofSnowRules() {}
 
+	//The roof rows, top down, as sheet kinds. The houses have two storeys of wall under a three-row roof, so there is no
+	//body row (kind 2) any more; its sheet row stays for a roof with extra rows.
+	private static final int[] ROWS = { 0, 1, 3 };
+
 	//Roof cells as {x, y, kind}, kind 0 north, 1 ridge, 2 body, 3 eave. Every column but the first and last; the north row
 	//also skips the chimney column. Ordered house, then column, then row.
 	static int[][] cells() {
@@ -53,9 +57,10 @@ final class RoofSnowRules {
 			ArrayList<int[]> list = new ArrayList<>();
 			for (int[] h : HOUSES) {
 				for (int i = 1; i < h[1] - 1; i++) {
-					for (int kind = 0; kind < 4; kind++) {
+					for (int row = 0; row < ROWS.length; row++) {
+						int kind = ROWS[row];
 						if (kind == 0 && i == h[3]) continue;
-						list.add( new int[]{ h[0] + i, h[2] + kind, kind } );
+						list.add( new int[]{ h[0] + i, h[2] + row, kind } );
 					}
 				}
 			}

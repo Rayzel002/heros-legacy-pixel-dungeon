@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
+import com.shatteredpixel.shatteredpixeldungeon.labyrinth.SoulPowerBar; //Labyrinth hook
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -468,7 +469,7 @@ public class GameScene extends PixelScene {
 		StatusPane.hpBarMaxWidth = hpBarMaxWidth;
 		StatusPane.buffBarRowMaxWidths = buffBarRowLimits;
 		StatusPane.buffBarRowAdjusts = buffBarRowAdjusts;
-		status.setRect(insets.left, uiSize > 0 ? uiCamera.height-39-insets.bottom : screentop, uiCamera.width - insets.left - insets.right, 0 );
+		status.setRect(insets.left, uiSize > 0 ? uiCamera.height-39-insets.bottom-SoulPowerBar.paneLift(true) : screentop, uiCamera.width - insets.left - insets.right, 0 ); //Labyrinth hook
 		add(status);
 
 		if (uiSize < 2 && largeInsetTop != 0) {
@@ -1203,6 +1204,8 @@ public class GameScene extends PixelScene {
 		}
 	}
 	
+	public static void addTerrain( CustomTilemap t ) { if (scene != null) scene.addCustomTerrain( t ); } //Labyrinth hook
+
 	public static void effect( Visual effect ) {
 		if (scene != null) scene.effects.add( effect );
 	}

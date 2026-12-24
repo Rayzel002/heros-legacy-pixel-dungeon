@@ -23,26 +23,12 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
-import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+//The class road's arrival hook, so Labyrinth.onSwitchLevel needs one line: sacred items crumble or are held, and a
+//save that already has a Hornfather core gets its kit.
+class ClassPath {
 
-//The guild clerk of the Sanctuary hub: tells, in one short line per lair, what its beast leads to.
-public class SanctuaryClerk extends TownNpc {
-
-	{
-		spriteClass = GuildClerkSprite.class;
-	}
-
-	@Override
-	protected void onTalk() {
-		Guide.onClerkTalked();
-	}
-
-	@Override
-	protected String line() {
-		StringBuilder text = new StringBuilder( Messages.get( this, "line" ) );
-		for (int lair = 0; lair < SanctuaryRules.LAIRS; lair++) {
-			text.append( "\n\n" ).append( Messages.get( this, "glimpse_" + lair ) );
-		}
-		return text.toString();
+	static void onArrive() {
+		SacredItems.onArrive();
+		ClassKit.lateGrant();
 	}
 }

@@ -412,4 +412,21 @@ class MomentumRulesTest {
 		assertFalse( MomentumRules.stunnedSurprise( true, false, true, true ) );
 		assertFalse( MomentumRules.stunnedSurprise( false, true, true, true ) );
 	}
+
+	@Test
+	void aRagingChargerTargetsAnyNonNeutral() {
+		assertTrue( MomentumRules.chargeTarget( true, true, true, false ), "raging enemy -> enemy beetle" );
+		assertTrue( MomentumRules.chargeTarget( true, true, false, true ), "raging enemy -> ally" );
+		assertFalse( MomentumRules.chargeTarget( true, true, false, false ), "neutral stays an obstacle" );
+		assertTrue( MomentumRules.chargeTarget( false, true, true, false ), "raging ally -> enemy" );
+	}
+
+	@Test
+	void aCalmChargerTargetsOnlyTheOtherSide() {
+		assertTrue( MomentumRules.chargeTarget( true, false, false, true ) );
+		assertFalse( MomentumRules.chargeTarget( true, false, true, false ), "calm beetle never charges a beetle" );
+		assertTrue( MomentumRules.chargeTarget( false, false, true, false ) );
+		assertFalse( MomentumRules.chargeTarget( false, false, false, true ) );
+		assertFalse( MomentumRules.chargeTarget( false, false, false, false ) );
+	}
 }

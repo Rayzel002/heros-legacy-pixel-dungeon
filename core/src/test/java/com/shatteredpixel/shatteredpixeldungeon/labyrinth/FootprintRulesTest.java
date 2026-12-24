@@ -73,9 +73,9 @@ class FootprintRulesTest {
 		int[][] steps = { {1,0}, {-1,0}, {0,1}, {0,-1}, {1,1}, {-1,1}, {1,-1}, {-1,-1} };
 		for (int[] st : steps) {
 			for (float[] foot : FootprintRules.pair( st[0], st[1], SIZE )) {
-				//print half-length is 2 px, so the centre stays 2 px from the edge
-				assertTrue( Math.abs( foot[0] ) <= SIZE / 2f - 2f, "x " + foot[0] );
-				assertTrue( Math.abs( foot[1] ) <= SIZE / 2f - 2f, "y " + foot[1] );
+				//print half-length is 2.5 px, so the centre stays 2.5 px from the edge
+				assertTrue( Math.abs( foot[0] ) <= SIZE / 2f - 2.5f, "x " + foot[0] );
+				assertTrue( Math.abs( foot[1] ) <= SIZE / 2f - 2.5f, "y " + foot[1] );
 			}
 		}
 	}
@@ -115,12 +115,54 @@ class FootprintRulesTest {
 	}
 
 	@Test
-	void printsFadeFromTheStartAlphaToNothing() {
+	void printsHoldBrieflyThenFadeToNothing() {
 		assertEquals( FootprintRules.START_ALPHA, FootprintRules.alpha( FootprintRules.LIFETIME ), EPS );
-		assertEquals( FootprintRules.START_ALPHA / 2f, FootprintRules.alpha( FootprintRules.LIFETIME / 2f ), EPS );
+		assertEquals( FootprintRules.START_ALPHA, FootprintRules.alpha( FootprintRules.LIFETIME - FootprintRules.HOLD / 2f ), EPS );
+		float fade = FootprintRules.LIFETIME - FootprintRules.HOLD;
+		assertEquals( FootprintRules.START_ALPHA, FootprintRules.alpha( fade ), EPS );
+		assertEquals( FootprintRules.START_ALPHA / 2f, FootprintRules.alpha( fade / 2f ), EPS );
 		assertEquals( 0f, FootprintRules.alpha( 0f ), EPS );
 		assertEquals( 0f, FootprintRules.alpha( -0.5f ), EPS );
-		assertTrue( FootprintRules.LIFETIME >= 3f && FootprintRules.LIFETIME <= 5f );
+		//Ray 2026-12-23: lingered too long
+		assertTrue( FootprintRules.LIFETIME >= 2f && FootprintRules.LIFETIME <= 2.5f );
+		assertTrue( FootprintRules.HOLD > 0f && FootprintRules.HOLD < FootprintRules.LIFETIME / 2f );
+	}
+
+	//Ray, 2026-12-23: the prints looked like hard rectangles. The stamp is a small foot-shaped mask.
+	@Test
+	void theStampHasTransparentCornersAndADarkCentre() {
+		float[][] m = FootprintRules.stampMask();
+		assertEquals( FootprintRules.STAMP_WIDTH, m.length );
+		assertEquals( FootprintRules.STAMP_LENGTH, m[0].length );
+		int w = m.length - 1, l = m[0].length - 1;
+		assertEquals( 0f, m[0][0], EPS );
+		assertEquals( 0f, m[0][l], EPS );
+		assertEquals( 0f, m[w][0], EPS );
+		assertEquals( 0f, m[w][l], EPS );
+
+		float max = 0f;
+		for (float[] row : m) for (float v : row) {
+			assertTrue( v >= 0f && v <= 1f );
+			max = Math.max( max, v );
+		}
+		assertEquals( 1f, max, EPS );
+		//the middle row holds the darkest pixels, the outer rows are lighter
+		for (int x = 0; x <= l; x++) {
+			assertTrue( m[1][x] >= m[0][x] );
+			assertTrue( m[1][x] >= m[w][x] );
+		}
+	}
+
+	@Test
+	void theStampIsSymmetricAcrossTheHeading() {
+		float[][] m = FootprintRules.stampMask();
+		for (int x = 0; x < m[0].length; x++) assertEquals( m[0][x], m[m.length - 1][x], EPS );
+	}
+
+	@Test
+	void theStampMaskIsACopy() {
+		FootprintRules.stampMask()[1][1] = 0f;
+		assertEquals( 1f, FootprintRules.stampMask()[1][1], EPS );
 	}
 
 	//Ray, 2026-12-23: the 0x3E4860 prints were too dark. A fresh print on the town snow (0xA9B1B8)
