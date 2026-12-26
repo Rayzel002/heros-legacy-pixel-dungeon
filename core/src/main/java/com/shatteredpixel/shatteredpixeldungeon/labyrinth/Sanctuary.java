@@ -25,6 +25,7 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
@@ -47,7 +48,7 @@ class Sanctuary {
 	//A sacred beast is dying: both its aspects drop on free cells beside it, and the other lairs close.
 	static void onMobDeath( Mob mob ) {
 		payExperience( mob );
-		openQuarryDoor( mob );
+		openLairDoor( mob );
 		if (!( mob instanceof SacredBeast ) || Dungeon.level == null
 				|| !SanctuaryRules.isSanctuary( Dungeon.depth, Dungeon.branch )) {
 			return;
@@ -55,7 +56,7 @@ class Sanctuary {
 		BeastKind kind = ( (SacredBeast) mob ).kind();
 		Level level = Dungeon.level;
 		Labyrinth.start.recordKill( kind.lair() );
-		int[] cells = SanctuaryRules.dropCells( mob.pos, level.width(), freeCells( level ), 3 );
+		int[] cells = dropCellsFor( mob, level, kind );
 		EssenceType[] aspects = kind.aspects();
 		for (int i = 0; i < aspects.length && i < cells.length; i++) {
 			EssenceItem item = new EssenceItem( aspects[i], EssenceRules.NEVER );
@@ -63,7 +64,25 @@ class Sanctuary {
 			if (heap != null && heap.sprite != null) heap.sprite.drop();
 		}
 		dropStones( level, kind, mob.pos, cells.length > aspects.length ? cells[aspects.length] : mob.pos );
+		if (kind == BeastKind.DROWNED_MOTHER) {
+			DrownedShrine.onMotherDeath( mob );
+		}
 		GLog.p( Messages.get( Sanctuary.class, "beast_falls" ) );
+	}
+
+	//The cells the beast's drops land on: free cells nearest where it died that the hero can walk to, never a seal or brazier
+	//stand (a fall into the pond or behind the stands must not hide the essences).
+	private static int[] dropCellsFor( Mob mob, Level level, BeastKind kind ) {
+		boolean[] walkable = new boolean[level.length()];
+		for (int c = 0; c < walkable.length; c++) walkable[c] = level.passable[c];
+		for (Mob other : level.mobs) {
+			if (other != mob && other.pos >= 0 && other.pos < walkable.length && Char.hasProp( other, Char.Property.IMMOVABLE )) {
+				walkable[other.pos] = false;
+			}
+		}
+		int hero = Dungeon.hero == null ? -1 : Dungeon.hero.pos;
+		return DropRules.cells( mob.pos, hero, level.width(), freeCells( level ), DropRules.reachable( walkable, level.width(), hero ),
+				SanctuaryLayout.lightSpots( kind.lair() ), 3 );
 	}
 
 	//The hero leaves the lair by the portal: the stones the beast dropped, still on the floor, go into the bag.
@@ -88,34 +107,53 @@ class Sanctuary {
 		if (heap != null && heap.sprite != null) heap.sprite.drop( death );
 	}
 
-	//The quarry's locked door opens by itself when the last ram beetle dies (Shattered's own seal and unseal
-	//pattern: an event sets the terrain). This runs at the start of the beetle's death, so it is not yet gone.
-	private static void openQuarryDoor( Mob mob ) {
+	//A lair's locked door opens by itself when its last guard dies: the beetles in the quarry, the brood Lampreys in
+	//the Mother's nave (Shattered's own seal and unseal pattern: an event sets the terrain). This runs at the
+	//start of the guard's death, so it is not yet gone.
+	private static void openLairDoor( Mob mob ) {
 		Level level = Dungeon.level;
 		int lair = SanctuaryRules.lairOf( Dungeon.depth, Dungeon.branch );
-		if (level == null || lair != 0) return;
+		if (level == null || ( lair != 0 && lair != 1 )) return;
 		int door = SanctuaryLayout.lockedDoorCell( lair );
 		int others = 0;
 		for (Mob other : level.mobs) {
-			if (other != mob && other instanceof RamBeetle && other.isAlive()) others++;
+			if (other != mob && other.isAlive() && ( lair == 0 ? other instanceof RamBeetle : other instanceof BroodLamprey )) others++;
 		}
-		if (!SanctuaryRules.opensQuarryDoor( lair, mob instanceof RamBeetle, others,
-				door >= 0 && level.map[door] == Terrain.LOCKED_DOOR )) {
+		boolean locked = door >= 0 && level.map[door] == Terrain.LOCKED_DOOR;
+		if (!SanctuaryRules.opensQuarryDoor( lair, mob instanceof RamBeetle, others, locked )
+				&& !SanctuaryRules.opensBroodDoor( lair, mob instanceof BroodLamprey, others, locked )) {
 			return;
 		}
+		unlockLairDoor( door, "door_opens" );
+	}
+
+	//The lair's locked door opens: the terrain, the picture, the view, the sound and a line saying why (a Sanctuary key).
+	static void unlockLairDoor( int door, String messageKey ) {
 		Level.set( door, Terrain.DOOR );
 		GameScene.updateMap( door );
 		Dungeon.observe();
 		Sample.INSTANCE.play( Assets.Sounds.UNLOCK );
-		GLog.p( Messages.get( Sanctuary.class, "door_opens" ) );
+		GLog.p( Messages.get( Sanctuary.class, messageKey ) );
 	}
 
-	//Experience in a lair is paid once per character: a rebuilt lair gives none (this runs before the award).
-	private static void payExperience( Mob mob ) {
+	//The hero stepped to this cell: reaching the Mother's far shore opens her door without killing the brood, and walking up
+	//to the Sacred Deer's door opens it.
+	static void onHeroStep( int cell ) {
+		Level level = Dungeon.level;
 		int lair = SanctuaryRules.lairOf( Dungeon.depth, Dungeon.branch );
-		if (lair < 0 || mob.EXP <= 0) return;
-		mob.EXP = Labyrinth.start.expFor( lair, mob.EXP );
-		if (mob.EXP > 0) Labyrinth.start.recordExpEarned( lair );
+		if (level == null || ( lair != 1 && lair != DeerRules.LAIR )) return;
+		int door = SanctuaryLayout.lockedDoorCell( lair );
+		boolean locked = door >= 0 && level.map[door] == Terrain.LOCKED_DOOR;
+		if (SanctuaryRules.opensOnShore( lair, cell, locked )) {
+			unlockLairDoor( door, "shore_door" );
+		} else if (SanctuaryRules.opensOnApproach( lair, cell, locked )) {
+			unlockLairDoor( door, "approach_door" );
+		}
+	}
+
+	//The Sanctuary gives no experience, and no "+N" shows: Mob.die runs this before Mob.destroy makes the award.
+	private static void payExperience( Mob mob ) {
+		if (!SanctuaryRules.grantsExp( Dungeon.depth, Dungeon.branch )) mob.EXP = 0;
 	}
 
 	//Cells where an aspect may lie: open ground, no stairs, no heap, nobody standing there.

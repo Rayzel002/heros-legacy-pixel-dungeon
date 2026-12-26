@@ -24,26 +24,33 @@
 package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
 //Pure rules for the corruption front. No engine imports, so they are unit-tested.
-//The front climbs from the deepest floor reached toward the town over a fixed number of deaths.
+//The front climbs region by region from the halls toward the town, one region per death, whatever the
+//hero's deepest floor. Regions are the five-floor blocks of RegionRules; floors below the last count as it.
 public class CorruptionRules {
 
-	//Deaths from a clean start until the town falls.
-	public static final int STEPS = 5;
+	//Regions that can be covered (sewers 0 .. halls 4).
+	public static final int LAST_REGION = 4;
+	//Deaths from a clean start until the town falls: one per region, then the town.
+	public static final int STEPS = LAST_REGION + 2;
 	//A corrupted monster has this much of its max HP, and hits this much harder.
 	public static final float HP_MULT = 1.5f;
 	public static final float DMG_MULT = 1.25f;
 
-	//How many floors, counted up from the deepest, the front covers at this step.
-	public static int coveredCount( int step, int deepest ) {
-		if (step <= 0 || deepest <= 0) return 0;
-		if (step >= STEPS) return deepest;
-		return Math.min( deepest, ( step * deepest + STEPS - 1 ) / STEPS );
+	//The town and every branch floor are never covered.
+	public static boolean isCovered( int depth, int branch, int step ) {
+		if (branch != 0 || depth < 1) return false;
+		int region = Math.min( LAST_REGION, RegionRules.regionOf( depth ) );
+		return region >= LAST_REGION + 1 - step;
 	}
 
-	//The town and every branch floor are never covered.
-	public static boolean isCovered( int depth, int branch, int step, int deepest ) {
-		return branch == 0 && depth >= 1 && depth <= deepest
-				&& depth > deepest - coveredCount( step, deepest );
+	//The shallowest covered region, or -1 when none is.
+	public static int frontRegion( int step ) {
+		return step <= 0 ? -1 : Math.max( 0, LAST_REGION + 1 - step );
+	}
+
+	//The region the front takes next, or -1 when only the town is left.
+	public static int nextRegion( int step ) {
+		return frontRegion( step ) - 1;
 	}
 
 	public static int afterDeath( int step ) {
@@ -104,15 +111,13 @@ public class CorruptionRules {
 		return boss && marked;
 	}
 
-	//The shallowest floor the front covers, or 0 when it covers none.
-	public static int firstCovered( int step, int deepest ) {
-		int count = coveredCount( step, deepest );
-		return count == 0 ? 0 : deepest - count + 1;
-	}
-
-	//The clerk's message key: a pending unlock hint first, then the corruption, else the usual line.
-	public static String clerkLineKey( boolean vials, boolean forge, int step ) {
-		if (vials || forge || step <= 0) return TownUnlocks.clerkLineKey( vials, forge );
-		return townFallen( step ) ? "line_fallen" : "line_corruption";
+	//The clerk's message keys, in the order he says them: the corruption first when there is any,
+	//then the usual line or unlock hint.
+	public static String[] clerkLineKeys( boolean vials, boolean forge, int step ) {
+		String usual = TownUnlocks.clerkLineKey( vials, forge );
+		if (step <= 0) return new String[]{ usual };
+		String corruption = townFallen( step ) ? "line_fallen" : "line_corruption";
+		if (!vials && !forge) return new String[]{ corruption };
+		return new String[]{ corruption, usual };
 	}
 }

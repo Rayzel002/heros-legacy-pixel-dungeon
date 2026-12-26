@@ -61,7 +61,7 @@ class GuildPrimerTest {
 	@Test
 	void cardsSurviveSaveAndLoad() {
 		GuildPrimer primer = new GuildPrimer();
-		primer.markSeen( Card.FIRST_RIDER );
+		primer.markSeen( Card.SUBCLASS_ABILITY );
 		primer.markSeen( Card.HELD );
 		Bundle bundle = new Bundle();
 		primer.storeInBundle( bundle );
@@ -69,7 +69,7 @@ class GuildPrimerTest {
 		GuildPrimer loaded = new GuildPrimer();
 		loaded.restoreFromBundle( bundle );
 
-		assertArrayEquals( new Card[]{ Card.FIRST_RIDER, Card.HELD }, loaded.seenInOrder() );
+		assertArrayEquals( new Card[]{ Card.SUBCLASS_ABILITY, Card.HELD }, loaded.seenInOrder() );
 		assertFalse( loaded.markSeen( Card.HELD ) );
 	}
 
@@ -80,6 +80,15 @@ class GuildPrimerTest {
 		GuildPrimer loaded = new GuildPrimer();
 		loaded.restoreFromBundle( bundle );
 		assertArrayEquals( new Card[]{ Card.HELD, Card.BRANDED }, loaded.seenInOrder() );
+	}
+
+	@Test
+	void unknownRiderCardIsSkipped() {
+		Bundle bundle = new Bundle();
+		bundle.put( "seen", new String[]{ "FIRST_RIDER", "HELD" } );
+		GuildPrimer loaded = new GuildPrimer();
+		loaded.restoreFromBundle( bundle );
+		assertArrayEquals( new Card[]{ Card.HELD }, loaded.seenInOrder() );
 	}
 
 	@Test

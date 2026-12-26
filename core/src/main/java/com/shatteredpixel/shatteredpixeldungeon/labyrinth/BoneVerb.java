@@ -86,10 +86,8 @@ public class BoneVerb {
 			lastChainTurn = now;
 			chainLevel = level;
 		}
-		int bonus = ActiveContext.cunningBonus();
-		int burst = BoneRules.burst( BoneRules.stacks( bone, pendingStacks, bonus ) );
+		int burst = BoneRules.burst( BoneRules.stacks( bone, pendingStacks ) );
 		if (burst <= 0) return;
-		if (bonus > 0 && bursting == 0) RiderVerb.cunningCounted( hero, bonus );
 		BrandVerb.burstEffect( mob, burst / BoneRules.PER_STACK, false );
 		bursting++;
 		try {

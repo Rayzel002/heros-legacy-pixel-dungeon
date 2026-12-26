@@ -259,7 +259,8 @@ class PortalSiteTest {
 		boolean[] open = new boolean[tiles.length];
 		for (int i = 0; i < tiles.length; i++) {
 			wall[i] = tiles[i] == Terrain.WALL;
-			open[i] = tiles[i] == Terrain.EMPTY;
+			//the altar is open ground too (passable, no avoid), as Portal reads the real level
+			open[i] = tiles[i] == Terrain.EMPTY || tiles[i] == Terrain.PEDESTAL;
 		}
 		return PortalSite.lairSite( wall, open, new boolean[tiles.length], w );
 	}

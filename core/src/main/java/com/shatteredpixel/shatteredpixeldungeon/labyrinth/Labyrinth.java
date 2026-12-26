@@ -73,6 +73,36 @@ public class Labyrinth {
 
 	public static EssenceState essences = new EssenceState();
 
+	//True when the hero is a Warrior who really chose the class (not the placeholder class of a classless start).
+	public static boolean isWarrior() {
+		return WarriorRules.classMomentum( start.classChosen, Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.WARRIOR );
+	}
+
+	//The Warrior's chosen subclass path; NONE for anyone else.
+	public static WarriorRules.WarriorPath warriorPath() {
+		return isWarrior() ? WarriorRules.pathOf( Dungeon.hero.subClass.name() ) : WarriorRules.WarriorPath.NONE;
+	}
+
+	//True once the hero has a class, and so talents to spend; a classless hero has none.
+	public static boolean talentsOpen() {
+		return !StartRules.isClassless( start.classChosen );
+	}
+
+	//The level talent counts use: levels since the class was inherited (the hero level before that).
+	public static int talentLevel( Hero hero ) {
+		return ClassLevelRules.talentLevel( hero.lvl, start.classGrantLevel );
+	}
+
+	//How far the hero's path has grown (0, 1 or 2), from the hero's level.
+	public static int warriorStage() {
+		return Dungeon.hero == null ? 0 : WarriorRules.stage( Dungeon.hero.lvl );
+	}
+
+	//True when the hero builds momentum: the Warrior class trait, or an equipped essence that reads it.
+	public static boolean buildsMomentum() {
+		return WarriorRules.buildsMomentum( isWarrior(), essences.usesMomentum() );
+	}
+
 	public static GuildPrimer primer = new GuildPrimer();
 
 	public static StartState start = new StartState();
@@ -213,6 +243,18 @@ public class Labyrinth {
 			Dungeon.hero.pos = SanctuaryRules.rebuiltArrival( Dungeon.hero.pos, rebuilt,
 					InterlevelScene.mode == InterlevelScene.Mode.CONTINUE, SanctuaryLayout.arrivalCell() );
 		}
+		//a real arrival in the Mother's lair rolls a new causeway; loading a game keeps the saved one
+		if (Dungeon.level instanceof LairLevel && InterlevelScene.mode != InterlevelScene.Mode.CONTINUE) {
+			( (LairLevel) Dungeon.level ).rollCauseway();
+		}
+		//the Mother's lair teaches the words of Remove Curse: the scroll is known from the first arrival, so one is enough
+		if (Dungeon.level instanceof LairLevel && ( (LairLevel) Dungeon.level ).lair() == 1) {
+			new com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse().identify();
+		}
+		//the Sacred Deer's lair teaches the look of Liquid Flame: the potion is known from the first arrival
+		if (Dungeon.level instanceof LairLevel && ( (LairLevel) Dungeon.level ).lair() == DeerRules.LAIR) {
+			new com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame().identify();
+		}
 		//Order matters: the floor was already trimmed by afterCreateLevel, so the body's gear is
 		//placed after the trim and survives it. Do not move this above the level creation.
 		DiveDeath.placePending();
@@ -331,6 +373,10 @@ public class Labyrinth {
 		if (item instanceof com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRage) {
 			RamBeetle.wakeHerd( RamBeetleRules.Disturbance.SCROLL_TAKEN );
 		}
+		DrownedShrine.onPickUp( item );
+		if (item instanceof com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame && Dungeon.level instanceof LairLevel) {
+			( (LairLevel) Dungeon.level ).tellFlame();
+		}
 		if (Dungeon.depth > 0) {
 			item.foundQty = item.quantity();
 		}
@@ -414,9 +460,9 @@ public class Labyrinth {
 		return SewerBase.trapsApply( tracksPower(), RegionRules.regionOf( Dungeon.depth ) );
 	}
 
-	//Hero.damage hook: a trap's direct hit on the hero gets the sewer bonus; any other source is untouched.
-	public static int trapHitOnHero( int dmg, Object src ) {
-		return SewerBase.trapHit( dmg, src instanceof Trap && sewerTraps() );
+	//Hero.damage hook: a trap's direct hit on the hero gets the sewer bonus, then a Warrior takes less from magic.
+	public static int heroDamaged( int dmg, Object src ) {
+		return WarriorVerb.onHeroDamaged( SewerBase.trapHit( dmg, src instanceof Trap && sewerTraps() ), src );
 	}
 
 	//Trap.scalingDepth hook: the depth a trap uses for its power.
@@ -514,7 +560,6 @@ public class Labyrinth {
 		EssenceDrops.onMobDeath( mob );
 		Sanctuary.onMobDeath( mob );
 		Guide.refresh();
-		ActiveContext.beforeMobDeath( mob );
 		BoneVerb.onMobDeath( mob );
 		if (reshuffledFloor()) LoadoutGuard.swapExperience( mob );
 		if (Dungeon.level != null && tracksPower()) {

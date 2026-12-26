@@ -22,9 +22,9 @@
  */
 package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
-//The numbers behind MOMENTUM (essence-plan-v3, slice 3): every tile walked in a straight line stores 1
-//momentum, up to MAX. A turn restarts the count at 1, standing still, fighting or being moved clears it.
-//A diagonal line counts: three steps north-east in a row are straight. Pure: callers pass plain values.
+//The numbers behind MOMENTUM: every tile walked stores 1 momentum, up to MAX, kept in quarter points. A step the
+//way the hero has been heading counts in full, sideways half, backwards keeps a quarter of the store; an aim is
+//read the same way when momentum is spent. Standing still, fighting or being moved clears it. Pure.
 public class MomentumRules {
 
 	public static final int MAX = 5;
@@ -62,8 +62,7 @@ public class MomentumRules {
 		}
 		if (actives != null) {
 			for (EssenceActive active : actives) {
-				if (active == EssenceActive.STRIKE || active == EssenceActive.MOMENTUM_CHARGE
-						|| active == EssenceActive.CLAW_RUSH) return true;
+				if (readsMomentum( active )) return true;
 			}
 		}
 		return false;
@@ -120,14 +119,6 @@ public class MomentumRules {
 		return ( Integer.signum( dx ) + 1 ) * 3 + ( Integer.signum( dy ) + 1 );
 	}
 
-	//Momentum only pays forward: the count when the run and the attack point the same way (or the run has no
-	//stored way, as after a rider's grant), else 0.
-	public static int forward( int count, int storedDir, int attackDir ) {
-		if (count <= 0) return 0;
-		if (storedDir == NO_DIR) return count;
-		return storedDir == attackDir ? count : 0;
-	}
-
 	//A lunge hits only when it moved at least one tile first.
 	public static boolean lungeHits( ChargePlan plan ) {
 		return plan.outcome == Outcome.HIT && plan.moved >= 1;
@@ -158,24 +149,69 @@ public class MomentumRules {
 		return continuing( elapsed, stepTime ) ? count : 0;
 	}
 
-	//The count after one more step in newDir. A turn, a pause or a non-step restarts the run.
-	public static int advance( int count, int lastDir, int newDir, boolean continuing ) {
-		if (newDir == NO_DIR) return 0;
-		if (!continuing || count <= 0 || newDir != lastDir) return 1;
-		return Math.min( MAX, count + 1 );
+	//Momentum is kept in quarter points. A step in the direction the hero has been heading (within 45 degrees)
+	//adds its full gain, a step to the side half of it, a step back keeps only a quarter of what was stored.
+	public static final int QUARTERS = 4;
+	public static final int MAX_QUARTERS = MAX * QUARTERS;
+	//Shares in quarters, the one place to tune how much a direction counts.
+	public static final int FULL_SHARE = 4;
+	public static final int SIDE_SHARE = 2;
+	public static final int BACK_SHARE = 1;
+
+	//How much of a step or an aim counts, given the heading (hx, hy) and the step or aim vector (dx, dy).
+	//With no heading, or no step, the share is full. Integer maths only.
+	public static int share( int hx, int hy, int dx, int dy ) {
+		if (( hx == 0 && hy == 0 ) || ( dx == 0 && dy == 0 )) return FULL_SHARE;
+		int dot = hx * dx + hy * dy;
+		if (dot > 0 && 2 * dot * dot >= ( hx * hx + hy * hy ) * ( dx * dx + dy * dy )) return FULL_SHARE;
+		return dot >= 0 ? SIDE_SHARE : BACK_SHARE;
 	}
 
-	//As advance, for a character that stores gain tiles' worth per step (Scurry stores 2).
-	public static int advance( int count, int lastDir, int newDir, boolean continuing, int gain ) {
-		if (newDir == NO_DIR) return 0;
-		int step = Math.max( 1, gain );
-		if (!continuing || count <= 0 || newDir != lastDir) return Math.min( MAX, step );
-		return Math.min( MAX, count + step );
+	//The share of a step, given the two steps before it. With one step of history (the second step of a run) a step
+	//within 90 degrees counts in full, so tapping a zig-zag builds momentum; a step back is still a step back.
+	public static int stepShare( int prevDx, int prevDy, int lastDx, int lastDy, int dx, int dy ) {
+		int[] heading = recentHeading( prevDx, prevDy, lastDx, lastDy );
+		int share = share( heading[0], heading[1], dx, dy );
+		boolean oneStepOfHistory = prevDx == 0 && prevDy == 0 && ( lastDx != 0 || lastDy != 0 );
+		return oneStepOfHistory && share == SIDE_SHARE ? FULL_SHARE : share;
 	}
 
-	//Momentum granted by a rider: added to what is there, never above MAX. Needs no direction.
-	public static int grant( int count, int granted ) {
-		return Math.min( MAX, Math.max( 0, count ) + Math.max( 0, granted ) );
+	//The heading from the last two steps: their vector sum, or the last step when they cancel out.
+	public static int[] recentHeading( int prevDx, int prevDy, int lastDx, int lastDy ) {
+		int x = prevDx + lastDx;
+		int y = prevDy + lastDy;
+		return x == 0 && y == 0 ? new int[]{ lastDx, lastDy } : new int[]{ x, y };
+	}
+
+	//Quarters after one more step. A pause (or nothing stored) starts a fresh run at the full gain.
+	public static int stepQuarters( int quarters, int share, int gain, boolean continuing ) {
+		int whole = Math.max( 1, gain ) * QUARTERS;
+		if (!continuing || quarters <= 0) return Math.min( MAX_QUARTERS, whole );
+		if (share == BACK_SHARE) return quarters * BACK_SHARE / QUARTERS;
+		return Math.min( MAX_QUARTERS, quarters + whole * share / FULL_SHARE );
+	}
+
+	//Whole points carried toward an aim that counts for this share.
+	public static int spend( int quarters, int share ) {
+		return Math.max( 0, quarters ) * share / QUARTERS / QUARTERS;
+	}
+
+	//Quarters as text: whole points, plus .25, .5 or .75.
+	public static String exact( int quarters ) {
+		int q = Math.max( 0, quarters );
+		String[] fraction = { "", ".25", ".5", ".75" };
+		return ( q / QUARTERS ) + fraction[q % QUARTERS];
+	}
+
+	//Momentum granted by a rider, in quarters: whole points added, never above the cap. Needs no direction.
+	public static int grantQuarters( int quarters, int granted ) {
+		return Math.min( MAX_QUARTERS, Math.max( 0, quarters ) + Math.max( 0, granted ) * QUARTERS );
+	}
+
+	//Actives that spend the momentum the hero has built.
+	public static boolean readsMomentum( EssenceActive active ) {
+		return active == EssenceActive.STRIKE || active == EssenceActive.MOMENTUM_CHARGE
+				|| active == EssenceActive.CLAW_RUSH;
 	}
 
 	public static int afterAttack( int count ) {

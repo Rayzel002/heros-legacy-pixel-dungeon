@@ -31,7 +31,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 //
 //# solid (drawn by the town image)   . open ground   E the old shrine gate (to the Sanctuary)
 //D the old well in the plaza (to the dungeon)
-//k, s, c mark the trader, smith and clerk spots   h where the hero appears
+//k, s, c, p mark the trader, smith, clerk and church priest spots   h where the hero appears
 public class TownLayout {
 
 	private static final String[] MAP = {
@@ -43,12 +43,12 @@ public class TownLayout {
 			"#..#..#..........................#..#..#",
 			"##################...###################",
 			"##....................................##",
-			"###.#######.................########.###",
-			"##..#######.#...............########..##",
-			"##..#######.................########..##",
-			"###.#######.................########.###",
-			"##..#######...........#.....########..##",
-			"##.....c...#..........................##",
+			"###.#######................#########.###",
+			"##..#######.#..............#########..##",
+			"##..#######................#########..##",
+			"###.#######................#########.###",
+			"##..#######...........#....#########..##",
+			"##.....c...#....................p.....##",
 			"##....................................##",
 			"##....................................##",
 			"##....................................##",
@@ -146,6 +146,10 @@ public class TownLayout {
 		return find( 'c' );
 	}
 
+	public static int priestCell() {
+		return find( 'p' );
+	}
+
 	//Where a new or revived hero stands: the plaza, just south of the well.
 	public static int spawnCell() {
 		return find( 'h' );
@@ -200,6 +204,7 @@ public class TownLayout {
 			case 'k':
 			case 's':
 			case 'c':
+			case 'p':
 			case 'h': return Terrain.EMPTY;
 			case 'E':
 			case 'D': return Terrain.EXIT;

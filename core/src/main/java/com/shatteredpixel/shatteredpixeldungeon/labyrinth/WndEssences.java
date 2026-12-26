@@ -44,7 +44,7 @@ public class WndEssences extends Window {
 		super();
 		addText( Messages.get( this, "title" ), 9, TITLE_COLOR );
 		addText( Messages.get( this, "pool", Labyrinth.essences.pool().points(), EssenceHooks.poolMax() ), 6, 0xFFFFFF );
-		addText( Messages.get( this, "total", EssenceHooks.statLines( Labyrinth.essences.totalStats() ) ), 5, 0xAAAAAA );
+		addText( Messages.get( this, "total_core", EssenceHooks.statLines( Labyrinth.essences.totalStats() ) ), 5, 0xAAAAAA );
 		pos += GAP;
 		int open = EssenceHooks.openSlots( Dungeon.hero );
 		for (int slot = 0; slot < EssenceRules.MAX_SLOTS; slot++) {
@@ -72,9 +72,10 @@ public class WndEssences extends Window {
 	private void addRow( final int slot, EssenceSlot held ) {
 		EssenceType type = held.type();
 		addText( Messages.get( this, slot == 0 ? "core_row" : "row", slot + 1, EssenceHooks.typeName( type ) ), 6, type.tint() );
-		addText( EssenceHooks.statLines( Labyrinth.essences.effectiveStats( slot ) ), 5, 0xFFFFFF );
+		if (!Labyrinth.essences.effectiveStats( slot ).equals( EssenceStats.ZERO )) {
+			addText( EssenceHooks.statLines( Labyrinth.essences.effectiveStats( slot ) ), 5, 0xFFFFFF );
+		}
 		addText( EssenceHooks.passiveText( type ), 5, 0xAAAAAA );
-		if (slot > 0) addText( EssenceHooks.riderLine( held ), 5, 0x99DD99 );
 		for (final EssenceActive ability : EssenceOrder.activesOf( type )) {
 			RedButton button = new RedButton( Messages.get( this, "active", EssenceHooks.activeName( ability ), EssenceActives.isFollowUp( ability ) ? 0 : ability.cost ), 6 ) {
 				@Override

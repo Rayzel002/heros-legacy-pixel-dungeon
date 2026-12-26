@@ -64,16 +64,23 @@ public enum BeastKind {
 		return ordinal();
 	}
 
-	//The Hornfather is hardened (balance round 1); the other five keep the placeholder body.
+	//The Hornfather is hardened (balance round 1), the Mother is a long fight in water and the Deer has its own numbers
+	//(DeerRules); the other three keep the placeholder body.
 	public int hp() {
+		if (this == DROWNED_MOTHER) return MotherRules.HP;
+		if (this == SACRED_DEER) return DeerRules.HP;
 		return this == HORNFATHER ? 60 : HP;
 	}
 
 	public int minDamage() {
+		if (this == DROWNED_MOTHER) return LampreyRules.biteDamage();
+		if (this == SACRED_DEER) return DeerRules.THRUST_MIN;
 		return this == HORNFATHER ? 3 : MIN_DAMAGE;
 	}
 
 	public int maxDamage() {
+		if (this == DROWNED_MOTHER) return LampreyRules.biteDamage();
+		if (this == SACRED_DEER) return DeerRules.THRUST_MAX;
 		return this == HORNFATHER ? 8 : MAX_DAMAGE;
 	}
 

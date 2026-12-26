@@ -81,6 +81,11 @@ public class HoldVerb {
 		return seize( holder, victim, link );
 	}
 
+	//A lamprey's hold: it drains each turn and lets go after LampreyRules.HOLD_TURNS struggle turns, whoever holds.
+	public static boolean latch( Char holder, Char victim, int drain ) {
+		return seize( holder, victim, HoldLink.capped( holder.id(), drain, LampreyRules.HOLD_TURNS ) );
+	}
+
 	//The hero is rooted while Roots is on them, something holds them, they are constricting something, or bracing.
 	public static void refreshRooted( Hero hero ) {
 		hero.rooted = HoldRules.heroRooted( hero.buff( Roots.class ) != null, holdOn( hero ) != null )

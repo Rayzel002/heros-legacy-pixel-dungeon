@@ -103,9 +103,11 @@ class BeastKindTest {
 	void onlyTheHornfatherIsHardened() {
 		for (BeastKind kind : BeastKind.values()) {
 			boolean horn = kind == BeastKind.HORNFATHER;
-			assertEquals( horn ? 60 : 50, kind.hp(), kind.id() );
-			assertEquals( horn ? 3 : 2, kind.minDamage(), kind.id() );
-			assertEquals( horn ? 8 : 6, kind.maxDamage(), kind.id() );
+			assertEquals( horn ? 60 : kind == BeastKind.DROWNED_MOTHER ? 70 : kind == BeastKind.SACRED_DEER ? DeerRules.HP : 50, kind.hp(), kind.id() );
+			boolean mother = kind == BeastKind.DROWNED_MOTHER;
+			boolean deer = kind == BeastKind.SACRED_DEER;
+			assertEquals( horn ? 3 : mother ? 0 : deer ? DeerRules.THRUST_MIN : 2, kind.minDamage(), kind.id() );
+			assertEquals( horn ? 8 : mother ? 0 : deer ? DeerRules.THRUST_MAX : 6, kind.maxDamage(), kind.id() );
 			assertEquals( 0, kind.minArmor(), kind.id() );
 			assertEquals( 2, kind.maxArmor(), kind.id() );
 		}
@@ -125,5 +127,17 @@ class BeastKindTest {
 	void aspectsNeverFade() {
 		assertFalse( EssenceRules.isExpired( 1_000_000, EssenceRules.NEVER ) );
 		assertFalse( EssenceRules.isExpired( Integer.MAX_VALUE - 1, EssenceRules.NEVER ) );
+	}
+
+	@Test
+	void theSacredDeerFightsWithTheDeerRulesNumbers() {
+		BeastKind deer = BeastKind.SACRED_DEER;
+
+		assertEquals( DeerRules.HP, deer.hp() );
+		assertEquals( DeerRules.THRUST_MIN, deer.minDamage() );
+		assertEquals( DeerRules.THRUST_MAX, deer.maxDamage() );
+		assertEquals( 42, DeerRules.HP );
+		assertEquals( 1, DeerRules.THRUST_MIN );
+		assertEquals( 4, DeerRules.THRUST_MAX );
 	}
 }

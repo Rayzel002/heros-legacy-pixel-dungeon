@@ -33,10 +33,15 @@ import org.junit.jupiter.api.Test;
 class SacredRulesTest {
 
 	@Test
-	void theQuarryHoldsHealingAndRageAndNoOtherLairHoldsAnything() {
+	void theQuarryHoldsHealingAndRageTheMothersLairPurityAndRemoveCurseAndNoOtherLairHoldsAnything() {
 		assertArrayEquals( new String[]{ "PotionOfHealing", "ScrollOfRage" }, SacredRules.itemKeys( 0 ) );
+		assertArrayEquals( new String[]{ "PotionOfPurity", "ScrollOfRemoveCurse" }, SacredRules.itemKeys( 1 ) );
 		assertTrue( SacredRules.hasSacred( 0 ) );
-		for (int lair = 1; lair < SanctuaryRules.LAIRS; lair++) {
+		assertTrue( SacredRules.hasSacred( 1 ) );
+		//the Sacred Deer's lair holds one sacred Liquid Flame
+		assertArrayEquals( new String[]{ "PotionOfLiquidFlame" }, SacredRules.itemKeys( 4 ) );
+		assertTrue( SacredRules.hasSacred( 4 ) );
+		for (int lair : new int[]{ 2, 3, 5 }) {
 			assertEquals( 0, SacredRules.itemKeys( lair ).length );
 			assertFalse( SacredRules.hasSacred( lair ) );
 		}

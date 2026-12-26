@@ -28,6 +28,8 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 public class SacredRules {
 
 	private static final String[] QUARRY = { "PotionOfHealing", "ScrollOfRage" };
+	private static final String[] MOTHER = { "PotionOfPurity", "ScrollOfRemoveCurse" };
+	private static final String[] DEER = { "PotionOfLiquidFlame" };
 	private static final String[] NONE = {};
 
 	//Shattered's Scroll of Rage makes Amok last this long (ScrollOfRage.java); in the quarry the sacred one lasts
@@ -42,7 +44,7 @@ public class SacredRules {
 
 	//The StartItems keys of the item classes that are sacred in this lair.
 	public static String[] itemKeys( int lair ) {
-		return ( lair == 0 ? QUARRY : NONE ).clone();
+		return ( lair == 0 ? QUARRY : lair == 1 ? MOTHER : lair == DeerRules.LAIR ? DEER : NONE ).clone();
 	}
 
 	public static boolean hasSacred( int lair ) {

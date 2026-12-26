@@ -159,4 +159,92 @@ class HoldLinkTest {
 		assertEquals( 0, loaded.drain() );
 		assertEquals( 0, loaded.turns() );
 	}
+
+	@Test
+	void heroHoldsKeepFiveTurns() {
+		assertEquals( 5, link().maxTurns() );
+		assertEquals( HoldRules.MAX_TURNS, new HoldLink().maxTurns() );
+	}
+
+	@Test
+	void lampreyHoldDrainsAtMostThreeTimes() {
+		HoldLink link = HoldLink.capped( 7, 3, LampreyRules.HOLD_TURNS );
+		int drains = 0;
+		boolean over = false;
+		while (!over) {
+			//the hold drains once each turn it acts, then ticks; a roll of 0.99 never breaks free
+			drains++;
+			over = link.tick( 0.99f, 10, 10, false );
+			assertTrue( drains <= 10, "never ends" );
+		}
+		assertEquals( 3, drains );
+		assertEquals( 3, link.damage() );
+	}
+
+	@Test
+	void maxTurnsRoundTripAndOldSave() {
+		HoldLink capped = HoldLink.capped( 7, 3, 2 );
+		Bundle bundle = new Bundle();
+		capped.writeTo( bundle );
+		assertTrue( bundle.contains( "hold_max" ) );
+		HoldLink loaded = new HoldLink();
+		loaded.readFrom( bundle );
+		assertEquals( 2, loaded.maxTurns() );
+		HoldLink old = new HoldLink();
+		old.readFrom( new Bundle() );
+		assertEquals( HoldRules.MAX_TURNS, old.maxTurns(), "a save without hold_max keeps the old limit" );
+		Bundle plain = new Bundle();
+		link().writeTo( plain );
+		assertFalse( plain.contains( "hold_max" ), "a plain hold writes nothing new" );
+	}
+
+	@Test
+	void lampreyHoldsLetAHitAddThirtyFivePercentOthersTwenty() {
+		assertEquals( 0.35f, HoldLink.capped( 7, 3, 2 ).hitBonus() );
+		assertEquals( HoldRules.HIT_BONUS, link().hitBonus() );
+		assertEquals( HoldRules.HIT_BONUS, HoldLink.crush( 7 ).hitBonus() );
+	}
+
+	@Test
+	void hitBonusRoundTripsAndOldSavesKeepTheUsualOne() {
+		HoldLink capped = HoldLink.capped( 7, 3, 2 );
+		Bundle bundle = new Bundle();
+		capped.writeTo( bundle );
+		HoldLink loaded = new HoldLink();
+		loaded.readFrom( bundle );
+		assertEquals( 0.35f, loaded.hitBonus() );
+		HoldLink old = new HoldLink();
+		old.readFrom( new Bundle() );
+		assertEquals( HoldRules.HIT_BONUS, old.hitBonus() );
+	}
+
+	@Test
+	void nextBreakChanceIsZeroOnTheGrabTurnThenFollowsTheStruggle() {
+		HoldLink link = link();
+		assertEquals( 0f, link.nextBreakChance( 10, 10, false ), "the first turn never breaks" );
+		link.tick( 0.99f, 10, 10, false );
+		assertEquals( HoldRules.breakChance( 10, 10, 1, 0f, false ), link.nextBreakChance( 10, 10, false ) );
+		link.addBonus( 0.35f );
+		assertEquals( HoldRules.breakChance( 10, 10, 1, 0.35f, false ), link.nextBreakChance( 10, 10, false ) );
+		assertEquals( HoldRules.breakChance( 10, 10, 1, 0.35f, true ), link.nextBreakChance( 10, 10, true ) );
+	}
+
+	@Test
+	void nextBreakChanceIsCertainOnceTheHoldHasRunItsCourse() {
+		HoldLink link = HoldLink.capped( 7, 3, 2 );
+		link.tick( 0.99f, 10, 10, false );
+		link.tick( 0.99f, 10, 10, false );
+		assertEquals( 1f, link.nextBreakChance( 10, 10, false ) );
+	}
+
+	@Test
+	void drainCanBeRaisedMidHold() {
+		HoldLink link = HoldLink.capped( 7, 2, 2 );
+		assertEquals( 2, link.damage() );
+		link.setDrain( 4 );
+		assertEquals( 4, link.drain() );
+		assertEquals( 4, link.damage() );
+		link.setDrain( -3 );
+		assertEquals( 0, link.drain(), "never negative" );
+	}
 }

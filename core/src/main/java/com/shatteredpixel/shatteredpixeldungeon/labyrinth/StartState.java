@@ -39,12 +39,16 @@ public class StartState implements Bundlable {
 	private static final String CORE_BEAST = "core_beast";
 	private static final String CORE_ASPECT = "core_aspect";
 	private static final String LAST_LAIR = "last_lair";
-	private static final String EXP_PAID = "exp_paid";
-	private static final String EXP_EARNED = "exp_earned";
 	private static final String INTRO_SHOWN = "intro_shown";
 	private static final String SACRED_LAIR = "sacred_lair";
 	private static final String KIT_GRANTED = "kit_granted";
+	private static final String TOME_GIVEN = "tome_given";
 	private static final String SP_UNLOCKED = "sp_unlocked";
+	private static final String SAINT_FREED = "saint_freed";
+	private static final String SAINT_FREED_ONCE = "saint_freed_once";
+	private static final String CUDGEL_GIVEN = "cudgel_given";
+	private static final String BLADE_OUTCOME = "blade_outcome";
+	private static final String CLASS_GRANT_LEVEL = "class_grant_level";
 
 	//false while the character has no class yet
 	public boolean classChosen = true;
@@ -57,27 +61,27 @@ public class StartState implements Bundlable {
 	public String coreAspect = "";
 	//the lair the hero last went into, so they come back out at its hub gate; -1 for none
 	public int lastLair = -1;
-	//Bit masks by lair. A lair pays experience only until a Sanctuary reset: kills made since the last reset are
-	//"earned" and become "paid" when the Sanctuary resets, so dying on purpose cannot farm them again.
-	public int expPaid = 0;
-	public int expEarned = 0;
 	//the short town story was shown; a new character has not seen it, a save without the flag has
 	public boolean introShown = false;
 	//the lair whose sacred items the hero may hold (they crumble on leaving it), -1 for none
 	public int sacredLair = -1;
 	//the class kit was given at the absorb; it comes only once and a Sanctuary reset keeps it
 	public boolean kitGranted = false;
+	//the Holy Tome was placed in the niche chest: once per character, a Sanctuary reset keeps it
+	public boolean tomeGiven = false;
 	//the first sacred beast died: the soul power bar shows in the status pane from now on
 	public boolean spUnlocked = false;
-
-	//The experience a kill in this lair gives: nothing once the lair is paid.
-	public int expFor( int lair, int base ) {
-		return ( expPaid >> lair & 1 ) != 0 ? 0 : base;
-	}
-
-	public void recordExpEarned( int lair ) {
-		expEarned |= 1 << lair;
-	}
+	//the Remove Curse was read over the Drowned Mother's remains and the saint is free (a reset undoes it with the lair)
+	public boolean saintFreed = false;
+	//the saint was freed at least once: the curse has taken (or spared) the blade and the town church owes its gift.
+	//Once per character; a Sanctuary reset keeps it
+	public boolean saintFreedOnce = false;
+	//the town church priest gave the Cudgel: once per character, a Sanctuary reset keeps it
+	public boolean cudgelGiven = false;
+	//what the first freeing did to the blade (BladeBreakRules.NONE, BROKE or SPARED); the priest's words follow it
+	public int bladeOutcome = BladeBreakRules.NONE;
+	//the hero level when the class was inherited, 0 for none (classless, or a save from before the class level)
+	public int classGrantLevel = 0;
 
 	//A beast died: only its lair stays open.
 	public void recordKill( int lair ) {
@@ -100,8 +104,7 @@ public class StartState implements Bundlable {
 		coreBeast = -1;
 		coreAspect = "";
 		sanctuaryDone = false;
-		expPaid |= expEarned;
-		expEarned = 0;
+		saintFreed = false;
 	}
 
 	//Reads the saved state. A save from before the Sanctuary has no key: its character has a class,
@@ -126,12 +129,16 @@ public class StartState implements Bundlable {
 		bundle.put( CORE_BEAST, coreBeast );
 		bundle.put( CORE_ASPECT, coreAspect );
 		bundle.put( LAST_LAIR, lastLair );
-		bundle.put( EXP_PAID, expPaid );
-		bundle.put( EXP_EARNED, expEarned );
 		bundle.put( INTRO_SHOWN, introShown );
 		bundle.put( SACRED_LAIR, sacredLair );
 		bundle.put( KIT_GRANTED, kitGranted );
+		bundle.put( TOME_GIVEN, tomeGiven );
 		bundle.put( SP_UNLOCKED, spUnlocked );
+		bundle.put( SAINT_FREED, saintFreed );
+		bundle.put( SAINT_FREED_ONCE, saintFreedOnce );
+		bundle.put( CUDGEL_GIVEN, cudgelGiven );
+		bundle.put( BLADE_OUTCOME, bladeOutcome );
+		bundle.put( CLASS_GRANT_LEVEL, classGrantLevel );
 	}
 
 	@Override
@@ -142,11 +149,16 @@ public class StartState implements Bundlable {
 		coreBeast = bundle.contains( CORE_BEAST ) ? bundle.getInt( CORE_BEAST ) : -1;
 		coreAspect = bundle.contains( CORE_ASPECT ) ? bundle.getString( CORE_ASPECT ) : "";
 		lastLair = bundle.contains( LAST_LAIR ) ? bundle.getInt( LAST_LAIR ) : -1;
-		expPaid = bundle.contains( EXP_PAID ) ? bundle.getInt( EXP_PAID ) : 0;
-		expEarned = bundle.contains( EXP_EARNED ) ? bundle.getInt( EXP_EARNED ) : 0;
 		introShown = !bundle.contains( INTRO_SHOWN ) || bundle.getBoolean( INTRO_SHOWN );
 		sacredLair = bundle.contains( SACRED_LAIR ) ? bundle.getInt( SACRED_LAIR ) : -1;
 		kitGranted = bundle.contains( KIT_GRANTED ) && bundle.getBoolean( KIT_GRANTED );
+		tomeGiven = bundle.contains( TOME_GIVEN ) && bundle.getBoolean( TOME_GIVEN );
+		saintFreed = bundle.contains( SAINT_FREED ) && bundle.getBoolean( SAINT_FREED );
+		//a save from before the flag: a freed saint was freed once
+		saintFreedOnce = bundle.contains( SAINT_FREED_ONCE ) ? bundle.getBoolean( SAINT_FREED_ONCE ) : saintFreed;
+		cudgelGiven = bundle.contains( CUDGEL_GIVEN ) && bundle.getBoolean( CUDGEL_GIVEN );
+		bladeOutcome = bundle.contains( BLADE_OUTCOME ) ? bundle.getInt( BLADE_OUTCOME ) : BladeBreakRules.NONE;
+		classGrantLevel = bundle.contains( CLASS_GRANT_LEVEL ) ? bundle.getInt( CLASS_GRANT_LEVEL ) : 0;
 		//a state saved before the bar existed: unlocked when it already got that far
 		spUnlocked = bundle.contains( SP_UNLOCKED ) ? bundle.getBoolean( SP_UNLOCKED )
 				: sanctuaryDone || coreBeast >= 0 || killedBeast >= 0;

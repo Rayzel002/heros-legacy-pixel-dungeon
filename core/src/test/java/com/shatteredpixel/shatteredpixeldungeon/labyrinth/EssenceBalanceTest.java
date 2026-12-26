@@ -23,6 +23,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -43,8 +44,19 @@ class EssenceBalanceTest {
 	}
 
 	@Test
-	void fixedStatsAreMidpointsExceptPercentLinesWhichCountOneEach() {
+	void utilityEssencesCarryNoStats() {
 		for (EssenceType type : EssenceType.values()) {
+			if (BeastKind.ofAspect( type ) != null) continue;
+			assertFalse( EssenceBalance.carriesStats( type ), type.id() );
+			assertEquals( EssenceStats.ZERO, EssenceBalance.statsOf( type ), type.id() );
+		}
+	}
+
+	@Test
+	void beastAspectsKeepTheirLean() {
+		for (EssenceType type : EssenceType.values()) {
+			if (BeastKind.ofAspect( type ) == null) continue;
+			assertTrue( EssenceBalance.carriesStats( type ), type.id() );
 			EssenceGrade grade = type.source().grade;
 			EssenceStats stats = EssenceBalance.statsOf( type );
 			for (EssenceStat stat : EssenceStat.values()) {
@@ -61,23 +73,22 @@ class EssenceBalanceTest {
 
 	@Test
 	void penaltyIsNegativeOnListedStatOnly() {
-		EssenceStats tan = EssenceBalance.statsOf( EssenceType.GNOLL_TAN );
-		assertTrue( tan.get( EssenceStat.ARMOR ) < 0 );
-		assertTrue( tan.get( EssenceStat.ACCURACY ) > 0 );
-		assertEquals( 0, tan.get( EssenceStat.HP ) );
-		assertEquals( 0, tan.get( EssenceStat.EVASION ) );
-		assertEquals( 0, tan.get( EssenceStat.DAMAGE ) );
+		EssenceStats bulwark = EssenceBalance.statsOf( EssenceType.HORNFATHER_BULWARK );
+		assertTrue( bulwark.get( EssenceStat.ARMOR ) > 0 );
+		assertTrue( bulwark.get( EssenceStat.HP ) > 0 );
+		assertEquals( -1, bulwark.get( EssenceStat.EVASION ) );
+		assertEquals( 0, bulwark.get( EssenceStat.ACCURACY ) );
+		assertEquals( 0, bulwark.get( EssenceStat.DAMAGE ) );
 	}
 
 	@Test
 	void doubleLineSums() {
-		assertEquals( 2, EssenceBalance.statsOf( EssenceType.SNAKE_GREEN ).get( EssenceStat.EVASION ) );
+		assertEquals( 2, EssenceBalance.statsOf( EssenceType.DROWNED_CLING ).get( EssenceStat.EVASION ) );
 	}
 
 	@Test
 	void noPenaltyWhenNoneListed() {
-		for (EssenceType type : new EssenceType[]{ EssenceType.GNOLL_GREY, EssenceType.CRAB_HERMIT,
-				EssenceType.RAT_ALBINO, EssenceType.GNOLL_EXILE }) {
+		for (EssenceType type : new EssenceType[]{ EssenceType.DROWNED_CLING }) {
 			for (EssenceStat stat : EssenceStat.values()) {
 				assertTrue( EssenceBalance.statsOf( type ).get( stat ) >= 0, type.id() + " " + stat );
 			}
@@ -95,17 +106,19 @@ class EssenceBalanceTest {
 	void overrideWins() {
 		Map<EssenceType, EssenceStats> overrides = new EnumMap<>( EssenceType.class );
 		EssenceStats tuned = EssenceStats.of( 1, 2, 3, 4, 5 );
+		overrides.put( EssenceType.HORNFATHER_BULWARK, tuned );
 		overrides.put( EssenceType.GNOLL_TAN, tuned );
-		assertEquals( tuned, EssenceBalance.statsOf( EssenceType.GNOLL_TAN, overrides ) );
-		assertEquals( EssenceBalance.defaultStats( EssenceType.CRAB_RED ),
-				EssenceBalance.statsOf( EssenceType.CRAB_RED, overrides ) );
+		assertEquals( tuned, EssenceBalance.statsOf( EssenceType.HORNFATHER_BULWARK, overrides ) );
+		assertEquals( EssenceStats.ZERO, EssenceBalance.statsOf( EssenceType.GNOLL_TAN, overrides ) );
+		assertEquals( EssenceBalance.defaultStats( EssenceType.HORNFATHER_CHARGING ),
+				EssenceBalance.statsOf( EssenceType.HORNFATHER_CHARGING, overrides ) );
 	}
 
 	@Test
 	void itemAndSlotShowTheTableStats() {
-		EssenceItem item = new EssenceItem( EssenceType.CRAB_GREEN, 50 );
-		assertEquals( EssenceBalance.statsOf( EssenceType.CRAB_GREEN ), item.stats() );
-		assertEquals( EssenceBalance.statsOf( EssenceType.CRAB_GREEN ),
-				new EssenceSlot( EssenceType.CRAB_GREEN, null ).stats() );
+		EssenceItem item = new EssenceItem( EssenceType.HORNFATHER_BULWARK, 50 );
+		assertEquals( EssenceBalance.statsOf( EssenceType.HORNFATHER_BULWARK ), item.stats() );
+		assertEquals( EssenceBalance.statsOf( EssenceType.HORNFATHER_BULWARK ),
+				new EssenceSlot( EssenceType.HORNFATHER_BULWARK ).stats() );
 	}
 }

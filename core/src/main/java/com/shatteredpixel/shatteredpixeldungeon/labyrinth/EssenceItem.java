@@ -97,13 +97,36 @@ public class EssenceItem extends Item {
 	@Override
 	public String desc() {
 		if (type == null) return Messages.get( this, "legacy_desc" );
+		return baseDesc() + fitLine();
+	}
+
+	private String baseDesc() {
 		if (expiresAt == EssenceRules.NEVER) {
 			return Messages.get( this, "desc_aspect", EssenceHooks.typeName( type ), EssenceHooks.statLines( stats() ),
 					EssenceHooks.passiveText( type ), EssenceHooks.activesText( type ) );
 		}
 		int left = EssenceRules.turnsLeft( Labyrinth.essences.clock(), expiresAt );
+		if (!EssenceBalance.carriesStats( type )) {
+			return Messages.get( this, "desc_tool", EssenceHooks.typeName( type ), left,
+					EssenceHooks.passiveText( type ), EssenceHooks.activesText( type ) );
+		}
 		return Messages.get( this, "desc", EssenceHooks.typeName( type ), left, EssenceHooks.statLines( stats() ),
 				EssenceHooks.passiveText( type ), EssenceHooks.activesText( type ) );
+	}
+
+	//One extra line when the hero cannot simply take this essence into a free slot.
+	private String fitLine() {
+		if (Dungeon.hero == null) return "";
+		switch (Labyrinth.essences.fit( type, EssenceHooks.openSlots( Dungeon.hero ) )) {
+			case LOCKED:
+				return "\n\n" + Messages.get( this, "fit_locked", EssenceRules.levelForSlot( 1 ) );
+			case REPLACE:
+				return "\n\n" + Messages.get( this, "fit_replace" );
+			case DUPLICATE:
+				return "\n\n" + Messages.get( this, "fit_duplicate" );
+			default:
+				return "";
+		}
 	}
 
 	@Override
@@ -158,7 +181,7 @@ public class EssenceItem extends Item {
 				return false;
 			default:
 				if (open < 2) {
-					GLog.w( Messages.get( this, "core_locked" ) );
+					GLog.w( Messages.get( this, "core_locked_level", EssenceRules.levelForSlot( 1 ) ) );
 				} else if (Dungeon.level.getTransition( pos ) != null) {
 					//a refused pickup on stairs is thrown aside (Hero.throwItems), so the window would lose it
 					GLog.w( Messages.get( this, "on_stairs" ) );

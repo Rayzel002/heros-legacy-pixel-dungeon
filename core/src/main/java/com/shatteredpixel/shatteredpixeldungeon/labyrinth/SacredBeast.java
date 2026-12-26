@@ -32,7 +32,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.BatSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ShamanSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.SnakeSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
@@ -80,17 +79,19 @@ public class SacredBeast extends Mob {
 		HP = HT = kind.hp();
 		spriteClass = spriteFor( kind );
 		//slice 3: choose the behaviour of each beast here
-		behaviour = kind == BeastKind.HORNFATHER ? new HornfatherBehaviour() : new PlainMelee();
+		behaviour = kind == BeastKind.HORNFATHER ? new HornfatherBehaviour()
+				: kind == BeastKind.DROWNED_MOTHER ? new MotherBehaviour()
+				: kind == BeastKind.SACRED_DEER ? new DeerBehaviour() : new PlainMelee();
 	}
 
-	//Stand-in sprites until the beasts are drawn: ram beetle, lamprey, tick, snake, shaman, bat.
+	//Stand-in sprites until the beasts are drawn: tick, snake, bat (the deer's own is SacredDeerSprite).
 	private static Class<? extends CharSprite> spriteFor( BeastKind kind ) {
 		switch (kind) {
 			case HORNFATHER: return HornfatherSprite.class;
-			case DROWNED_MOTHER: return LampreySprite.class;
+			case DROWNED_MOTHER: return MotherSprite.class;
 			case HORNET_QUEEN: return BrandTickSprite.class;
 			case VEILED_SERPENT: return SnakeSprite.class;
-			case SACRED_DEER: return ShamanSprite.Red.class;
+			case SACRED_DEER: return SacredDeerSprite.class;
 			default: return BatSprite.class;
 		}
 	}
@@ -159,7 +160,9 @@ public class SacredBeast extends Mob {
 	@Override
 	public void damage( int dmg, Object src ) {
 		if (!BossHealthBar.isAssigned()) showBossBar();
-		super.damage( dmg, src );
+		int before = HP;
+		super.damage( behaviour.adjustDamage( this, dmg, src ), src );
+		behaviour.afterDamage( this, before, src );
 	}
 
 	@Override
@@ -193,6 +196,38 @@ public class SacredBeast extends Mob {
 		return behaviour.defenseProc( this, enemy, super.defenseProc( enemy, damage ) );
 	}
 
+	//The Drowned Mother's behaviour, or null for any other beast.
+	MotherBehaviour motherBehaviour() {
+		return behaviour instanceof MotherBehaviour ? (MotherBehaviour) behaviour : null;
+	}
+
+	//The Sacred Deer's behaviour, or null for any other beast.
+	DeerBehaviour deerBehaviour() {
+		return behaviour instanceof DeerBehaviour ? (DeerBehaviour) behaviour : null;
+	}
+
+	@Override
+	public void fixTime( float decrement ) {
+		super.fixTime( decrement );
+		MotherBehaviour mother = motherBehaviour();
+		if (mother != null) mother.fixTime( decrement );
+		if (behaviour instanceof DeerBehaviour) ( (DeerBehaviour) behaviour ).fixTime( decrement );
+	}
+
+	//For the Sacred Deer's behaviour: whether he still sleeps, whether he is stunned, and the order to keep to his stand (an awake
+	//deer is always hunting, so no wandering or fleeing state ever walks him).
+	boolean asleep() {
+		return state == SLEEPING;
+	}
+
+	boolean stunned() {
+		return paralysed > 0;
+	}
+
+	void holdStand() {
+		if (state != SLEEPING && state != HUNTING) state = HUNTING;
+	}
+
 	//The beast's own time and movement, for its behaviour (Mob's versions are protected).
 	void spendTurn( float time ) {
 		spend( time );
@@ -204,6 +239,83 @@ public class SacredBeast extends Mob {
 		if (!getCloser( cell )) return false;
 		spend( 1 / speed() );
 		return moveSprite( oldPos, pos );
+	}
+
+	//One step of a swim: moves her and her sprite together, and costs nothing (the caller spends her turn).
+	void stepTo( int cell ) {
+		int oldPos = pos;
+		move( cell );
+		if (sprite != null) moveSprite( oldPos, pos );
+	}
+
+	//Sets her back on a cell at once, without a walk (her cage, where a save of an older build left her elsewhere).
+	void placeAt( int cell ) {
+		move( cell, false );
+		if (sprite != null) sprite.place( pos );
+	}
+
+	//A walkMask beast moves only where its behaviour lets it (the Mother in water), as the Lamprey does.
+	@Override
+	protected boolean getCloser( int target ) {
+		boolean[] mask = behaviour.walkMask( this );
+		if (mask == null) return super.getCloser( target );
+		if (rooted || HoldVerb.heldBy( this ) != null) return false;
+		int step = Dungeon.findStep( this, target, mask, fieldOfView, true );
+		if (step == -1) return false;
+		move( step );
+		return true;
+	}
+
+	@Override
+	protected boolean getFurther( int target ) {
+		boolean[] mask = behaviour.walkMask( this );
+		if (mask == null) return super.getFurther( target );
+		if (rooted || HoldVerb.heldBy( this ) != null) return false;
+		int step = Dungeon.flee( this, target, mask, fieldOfView, true );
+		if (step == -1) return false;
+		move( step );
+		return true;
+	}
+
+	@Override
+	public float speed() {
+		return behaviour.speed( this, super.speed() );
+	}
+
+	@Override
+	protected boolean canAttack( Char enemy ) {
+		return behaviour.canAttack( this ) && super.canAttack( enemy );
+	}
+
+	//A latch-only beast takes hold on a landed attack instead of striking.
+	@Override
+	public boolean attack( Char enemy, float dmgMulti, float dmgBonus, float accMulti ) {
+		if (enemy != null && behaviour.latchesOnly( this )) {
+			return LampreyBite.attack( this, enemy, accMulti );
+		}
+		return super.attack( enemy, dmgMulti, dmgBonus, accMulti );
+	}
+
+	@Override
+	protected boolean doAttack( Char enemy ) {
+		behaviour.beforeAttack( this );
+		return super.doAttack( enemy );
+	}
+
+	//A dead beast lets go of whoever it held. One that cannot die yet (the Mother before the last brazier) stays at 1 HP.
+	@Override
+	public void die( Object cause ) {
+		if (behaviour.cannotDie( this )) {
+			HP = 1;
+			return;
+		}
+		HoldVerb.releaseAllBy( this );
+		super.die( cause );
+	}
+
+	@Override
+	public boolean isInvulnerable( Class effect ) {
+		return behaviour.untouchable( this ) || super.isInvulnerable( effect );
 	}
 
 	//Looks at a cell: the beast will head for it and counts as having seen its enemy.

@@ -59,6 +59,11 @@ public class SanctuaryRules {
 	}
 
 	//Nothing in the Sanctuary drops loot or gold: only essences may be farmed there.
+	//The Sanctuary gives no experience: the character is raised by the sewers and the regions, not by the beasts.
+	public static boolean grantsExp( int depth, int branch ) {
+		return !isSanctuary( depth, branch );
+	}
+
 	public static boolean dropsLoot( int depth, int branch ) {
 		return !isSanctuary( depth, branch );
 	}
@@ -123,6 +128,168 @@ public class SanctuaryRules {
 	//The quarry's locked door (lair 0) opens when the last ram beetle dies. otherLivingBeetles excludes the dying one.
 	public static boolean opensQuarryDoor( int lair, boolean isRamBeetle, int otherLivingBeetles, boolean doorLocked ) {
 		return lair == 0 && isRamBeetle && otherLivingBeetles == 0 && doorLocked;
+	}
+
+	//The Mother's locked door (lair 1) opens when the last brood Lamprey dies. otherLivingBrood excludes the dying one.
+	public static boolean opensBroodDoor( int lair, boolean isBroodLamprey, int otherLivingBrood, boolean doorLocked ) {
+		return lair == 1 && isBroodLamprey && otherLivingBrood == 0 && doorLocked;
+	}
+
+	//The Mother's locked door also opens when the hero reaches the far shore of the nave (the row just below it).
+	public static boolean opensOnShore( int lair, int heroCell, boolean doorLocked ) {
+		int row = SanctuaryLayout.farShoreRow( lair );
+		return doorLocked && row >= 0 && heroCell >= 0 && heroCell / SanctuaryLayout.lairWidth( lair ) == row;
+	}
+
+	//Where a debug jump puts the hero in a lair: the cell above its way back, from the current layout.
+	public static int lairJumpArrival( int lair ) {
+		return SanctuaryLayout.lairEntranceCell( lair ) - SanctuaryLayout.lairWidth( lair );
+	}
+
+	//A saved lair 4 may still be the old 15x16 template, whose cells do not match the current map: a jump rebuilds it.
+	public static boolean lairJumpRebuilds( int lair ) {
+		return lair == DeerRules.LAIR;
+	}
+
+	//The Sacred Deer's locked door (lair 4) opens when the hero reaches the row just below it, so it opens as they walk up.
+	public static boolean opensOnApproach( int lair, int heroCell, boolean doorLocked ) {
+		int row = SanctuaryLayout.doorApproachRow( lair );
+		return lair == DeerRules.LAIR && doorLocked && row >= 0 && heroCell >= 0 && heroCell / SanctuaryLayout.lairWidth( lair ) == row;
+	}
+
+	// ---- the nave's causeway: one stretch of it, rolled at random ----
+
+	//A stretch is this many cells long, at the shortest and the longest.
+	public static final int CAUSEWAY_MIN = 6;
+	public static final int CAUSEWAY_MAX = 10;
+	//Walks tried before the straight line is used; the chance in a hundred of a sideways step, and the longest sideways run.
+	private static final int CAUSEWAY_TRIES = 400;
+	private static final int CAUSEWAY_SIDE_PERCENT = 30;
+	private static final int CAUSEWAY_RUN = 3;
+
+	//One stretch of the causeway across water rows top..bottom (top is the northern row), a single cell wide, joined by
+	//eight-way steps: it starts on the bottom row at a cell touching the start ground and ends on the top row at a cell
+	//touching the end ground. Only its first cell touches the start ground, only its last the end ground, and no cell touches
+	//a later one but the next, so every cell is needed. It mostly climbs a row a step, with short sideways runs, stays
+	//between columns 1 and width - 2, and keeps off blocked cells. Cells are listed from the start; empty when no way fits.
+	public static int[] causeway( int width, int top, int bottom, int[] startGround, int[] endGround, boolean[] blocked,
+			java.util.Random random ) {
+		boolean[] touchStart = touching( width, startGround, blocked.length );
+		boolean[] touchEnd = touching( width, endGround, blocked.length );
+		for (int attempt = 0; attempt < CAUSEWAY_TRIES; attempt++) {
+			int[] path = walkCauseway( width, top, bottom, touchStart, touchEnd, blocked, random );
+			if (path != null) return path;
+		}
+		return straightCauseway( width, top, bottom, touchStart, touchEnd, blocked );
+	}
+
+	//The cells within radius (Chebyshev, never round the edge of a row) of any cell of the path, but not the path itself:
+	//where the brood lurk. length is the number of cells of the level.
+	public static boolean[] lurkBand( int width, int length, int[] path, int radius ) {
+		boolean[] band = new boolean[length];
+		for (int p : path) {
+			for (int dy = -radius; dy <= radius; dy++) {
+				for (int dx = -radius; dx <= radius; dx++) {
+					int x = p % width + dx, y = p / width + dy;
+					int cell = y * width + x;
+					if (x >= 0 && x < width && y >= 0 && cell >= 0 && cell < length) band[cell] = true;
+				}
+			}
+		}
+		for (int p : path) band[p] = false;
+		return band;
+	}
+
+	//The cells that stand beside any of the ground cells (eight ways, never round the edge of a row).
+	private static boolean[] touching( int width, int[] ground, int length ) {
+		boolean[] touched = new boolean[length];
+		for (int g : ground) {
+			for (int dy = -1; dy <= 1; dy++) {
+				for (int dx = -1; dx <= 1; dx++) {
+					int x = g % width + dx, y = g / width + dy;
+					int cell = y * width + x;
+					if (( dx != 0 || dy != 0 ) && x >= 0 && x < width && y >= 0 && cell >= 0 && cell < length) touched[cell] = true;
+				}
+			}
+		}
+		return touched;
+	}
+
+	private static boolean near( int width, int a, int b ) {
+		return a != b && Math.max( Math.abs( a % width - b % width ), Math.abs( a / width - b / width ) ) == 1;
+	}
+
+	private static int[] walkCauseway( int width, int top, int bottom, boolean[] touchStart, boolean[] touchEnd, boolean[] blocked,
+			java.util.Random random ) {
+		java.util.ArrayList<Integer> openings = new java.util.ArrayList<>();
+		for (int x = 1; x < width - 1; x++) {
+			int cell = bottom * width + x;
+			if (touchStart[cell] && !blocked[cell]) openings.add( cell );
+		}
+		if (openings.isEmpty()) return null;
+		java.util.ArrayList<Integer> path = new java.util.ArrayList<>();
+		path.add( openings.get( random.nextInt( openings.size() ) ) );
+		int run = 0;
+		while (!touchEnd[path.get( path.size() - 1 )]) {
+			if (path.size() >= CAUSEWAY_MAX) return null;
+			int cur = path.get( path.size() - 1 );
+			java.util.ArrayList<Integer> climbs = new java.util.ArrayList<>();
+			java.util.ArrayList<Integer> sides = new java.util.ArrayList<>();
+			for (int dx = -1; dx <= 1; dx++) {
+				if (cur / width > top && causewayStep( width, top, bottom, cur, dx, -1, path, touchStart, blocked )) {
+					climbs.add( cur + dx - width );
+				}
+				if (dx != 0 && run < CAUSEWAY_RUN && causewayStep( width, top, bottom, cur, dx, 0, path, touchStart, blocked )) {
+					sides.add( cur + dx );
+				}
+			}
+			boolean sideways = !sides.isEmpty() && ( climbs.isEmpty() || random.nextInt( 100 ) < CAUSEWAY_SIDE_PERCENT );
+			if (sideways) {
+				path.add( sides.get( random.nextInt( sides.size() ) ) );
+				run++;
+			} else if (!climbs.isEmpty()) {
+				path.add( climbs.get( random.nextInt( climbs.size() ) ) );
+				run = 0;
+			} else {
+				return null;
+			}
+		}
+		if (path.size() < CAUSEWAY_MIN) return null;
+		int[] cells = new int[path.size()];
+		for (int i = 0; i < cells.length; i++) cells[i] = path.get( i );
+		return cells;
+	}
+
+	//Whether the walk may step from cur by (dx, dy): inside the band and the walls, free, new, off the start ground, and
+	//touching no earlier cell of the path but cur.
+	private static boolean causewayStep( int width, int top, int bottom, int cur, int dx, int dy, java.util.List<Integer> path,
+			boolean[] touchStart, boolean[] blocked ) {
+		int x = cur % width + dx, y = cur / width + dy;
+		int next = y * width + x;
+		if (x < 1 || x > width - 2 || y < top || y > bottom || blocked[next] || touchStart[next] || path.contains( next )) return false;
+		for (int i = 0; i < path.size() - 1; i++) {
+			if (near( width, path.get( i ), next )) return false;
+		}
+		return true;
+	}
+
+	//The straight way up the column nearest the middle that fits the same rules, or none.
+	private static int[] straightCauseway( int width, int top, int bottom, boolean[] touchStart, boolean[] touchEnd, boolean[] blocked ) {
+		for (int offset = 0; offset < width; offset++) {
+			for (int sign = -1; sign <= 1; sign += 2) {
+				int x = width / 2 + sign * offset;
+				if (x < 1 || x > width - 2 || ( offset == 0 && sign == 1 )) continue;
+				int[] cells = new int[bottom - top + 1];
+				boolean fits = true;
+				for (int i = 0; i < cells.length && fits; i++) {
+					int cell = ( bottom - i ) * width + x;
+					cells[i] = cell;
+					fits = !blocked[cell] && touchStart[cell] == ( i == 0 ) && touchEnd[cell] == ( i == cells.length - 1 );
+				}
+				if (fits) return cells;
+			}
+		}
+		return new int[0];
 	}
 
 	//A sleeping beast behind the quarry's door ignores noise, sight and Rage's roar until the hero is inside its room.

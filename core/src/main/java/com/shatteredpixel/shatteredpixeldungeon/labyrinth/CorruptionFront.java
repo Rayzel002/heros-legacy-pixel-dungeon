@@ -24,7 +24,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
@@ -43,7 +42,7 @@ class CorruptionFront {
 	}
 
 	private static boolean covers( int depth, int branch ) {
-		return CorruptionRules.isCovered( depth, branch, Labyrinth.corruption.step(), Statistics.deepestFloor );
+		return CorruptionRules.isCovered( depth, branch, Labyrinth.corruption.step() );
 	}
 
 	static boolean marked( Char ch ) {
@@ -112,19 +111,23 @@ class CorruptionFront {
 	static void warnInTown() {
 		int step = Labyrinth.corruption.step();
 		if (step <= 0) return;
-		String line = clerkLineOrWarning( "town_climbing", "town_fallen", step );
-		if (CorruptionRules.townFallen( step )) GLog.n( line );
-		else GLog.w( line );
+		if (CorruptionRules.townFallen( step )) {
+			GLog.n( Messages.get( CorruptionFront.class, "town_fallen" ) );
+		} else {
+			GLog.w( Messages.get( CorruptionFront.class, "town_climbing", lineArgs( step ) ) );
+		}
 	}
 
-	static int firstCovered( int step ) {
-		return CorruptionRules.firstCovered( step, Statistics.deepestFloor );
+	//The arguments of the "reached X, next Y, deaths left" lines (town warning and guild clerk).
+	static Object[] lineArgs( int step ) {
+		int next = CorruptionRules.nextRegion( step );
+		return new Object[]{
+				regionName( CorruptionRules.frontRegion( step ) ),
+				next >= 0 ? regionName( next ) : Messages.get( CorruptionFront.class, "region_town" ),
+				CorruptionRules.deathsLeft( step ) };
 	}
 
-	private static String clerkLineOrWarning( String climbing, String fallen, int step ) {
-		if (CorruptionRules.townFallen( step )) return Messages.get( CorruptionFront.class, fallen );
-		return Messages.get( CorruptionFront.class, climbing,
-				CorruptionRules.firstCovered( step, Statistics.deepestFloor ), Statistics.deepestFloor,
-				CorruptionRules.deathsLeft( step ) );
+	private static String regionName( int region ) {
+		return Messages.get( CorruptionFront.class, "region_" + Math.max( 0, region ) );
 	}
 }

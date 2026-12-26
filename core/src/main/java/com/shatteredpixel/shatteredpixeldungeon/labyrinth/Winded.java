@@ -25,7 +25,6 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
-import com.watabou.noosa.Image;
 
 //Left by a Momentum charge into open space: for MomentumRules.WINDED_TURNS turns the hero's evasion is halved and
 //momentum cannot build. A flavour buff: its time left is the buff's own time, which the game saves. Saved by class
@@ -43,12 +42,7 @@ public class Winded extends FlavourBuff {
 
 	@Override
 	public int icon() {
-		return BuffIndicator.WEAKNESS;
-	}
-
-	@Override
-	public void tintIcon( Image icon ) {
-		icon.hardlight( 0.6f, 0.8f, 1f );
+		return BuffIndicator.DAZE;
 	}
 
 	@Override

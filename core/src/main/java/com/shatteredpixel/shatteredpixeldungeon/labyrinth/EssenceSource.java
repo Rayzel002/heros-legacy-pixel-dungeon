@@ -71,11 +71,6 @@ public enum EssenceSource {
 		return name();
 	}
 
-	//True for a rare form: its core rider is the base rider made stronger.
-	public boolean strongRider() {
-		return grade == EssenceGrade.G7_RARE;
-	}
-
 	//The colours this source can drop, in the set's order. Computed on demand to avoid an enum cycle.
 	public List<EssenceType> variants() {
 		List<EssenceType> out = new ArrayList<>();

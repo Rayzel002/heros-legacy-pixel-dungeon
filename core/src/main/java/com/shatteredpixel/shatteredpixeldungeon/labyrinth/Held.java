@@ -29,6 +29,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -144,9 +145,11 @@ public class Held extends Buff {
 			gain = DrainRules.heal( gain, link.healed(), holder.HT );
 			link.addHealed( gain );
 		}
+		if (!hero) gain = LampreyRules.drainHeal( gain, holder.HP, holder.HT );
 		holder.HP = Math.min( holder.HT, holder.HP + gain );
 		if (gain > 0 && holder.sprite != null && holder.sprite.visible) {
 			holder.sprite.emitter().burst( Speck.factory( Speck.HEALING ), 1 );
+			if (holder instanceof Lamprey) holder.sprite.showStatus( CharSprite.POSITIVE, Integer.toString( gain ) );
 		}
 	}
 
@@ -172,10 +175,13 @@ public class Held extends Buff {
 
 	@Override
 	public String desc() {
-		int left = Math.max( 0, HoldRules.MAX_TURNS - link.turns() );
+		int left = Math.max( 0, link.maxTurns() - link.turns() );
+		Char holder = holder();
+		boolean suction = holder instanceof Hero && Labyrinth.essences.hasPassive( EssencePassive.SUCTION );
+		int chance = holder == null ? 0 : Math.round( link.nextBreakChance( target.HT, holder.HT, suction ) * 100 );
 		return target instanceof Hero
-				? Messages.get( this, "desc_hero", left, Math.round( HoldRules.HIT_BONUS * 100 ) )
-				: Messages.get( this, "desc", left );
+				? Messages.get( this, "desc_hero", left, Math.round( link.hitBonus() * 100 ), chance )
+				: Messages.get( this, "desc", left, chance );
 	}
 
 	@Override

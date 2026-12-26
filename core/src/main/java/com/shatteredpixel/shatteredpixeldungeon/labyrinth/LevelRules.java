@@ -22,11 +22,11 @@
  */
 package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
-//Pure rules for what a hero level is worth. Power lives in essences, so a level adds little max HP.
+//Pure rules for what a hero level is worth. Power lives in essences, so a level adds 3 max HP; Shattered gives 5.
 public class LevelRules {
 
 	//Max HP a hero level gives. Shattered gives 5.
-	public static final int HP_PER_LEVEL = 1;
+	public static final int HP_PER_LEVEL = 3;
 
 	private static final int SHATTERED_HP_PER_LEVEL = 5;
 

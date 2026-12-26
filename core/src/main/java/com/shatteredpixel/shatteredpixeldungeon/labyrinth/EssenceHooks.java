@@ -50,13 +50,13 @@ public class EssenceHooks {
 		return total( EssenceStat.HP ) + LevelRules.hpOffset( hero.lvl );
 	}
 
-	//Hero.attackSkill: a multiplier on accuracy (+10% per line); infinite while a charge blow is struck.
+	//Hero.attackSkill: a multiplier on accuracy (+10% per line, from the core lean only); infinite while a charge blow is struck.
 	public static float accuracyMult( Hero hero, Char target, int base ) {
 		if (MomentumVerb.chargeBlow()) return Float.POSITIVE_INFINITY;
 		return EssenceStatRules.mult( total( EssenceStat.ACCURACY ) );
 	}
 
-	//Hero.defenseSkill: a multiplier on evasion (+10% per line), halved while winded.
+	//Hero.defenseSkill: a multiplier on evasion (+10% per line, from the core lean only), halved while winded.
 	public static float evasionMult( Hero hero, Char enemy ) {
 		return EssenceStatRules.mult( total( EssenceStat.EVASION ) ) * MomentumRules.evasionFactor( Winded.on( hero ) );
 	}
@@ -65,7 +65,7 @@ public class EssenceHooks {
 	public static int armorBonus( Hero hero ) {
 		int total = total( EssenceStat.ARMOR );
 		return Random.NormalIntRange( EssenceStatRules.armorRollMin( total ), EssenceStatRules.armorRollMax( total ) )
-				+ Brace.armorOf( hero );
+				+ Brace.armorOf( hero ) + HideHardened.armorOf( hero );
 	}
 
 	//Hero.damageRoll: flat damage before the floor at 0.
@@ -77,12 +77,12 @@ public class EssenceHooks {
 	public static int onHeroHit( Hero hero, Char enemy, int damage ) {
 		Held held = HoldVerb.holdOn( hero );
 		if (held != null && enemy != null && enemy.id() == held.link().holderId()) {
-			held.link().addBonus( HoldRules.HIT_BONUS );
+			held.link().addBonus( held.link().hitBonus() );
 		}
 		damage = MomentumVerb.onHeroHit( hero, enemy, damage );
 		damage = RatVerb.onHeroHit( hero, enemy, damage );
 		damage = SnakeVerb.onHeroHit( hero, enemy, damage );
-		return damage;
+		return WarriorVerb.onActiveHit( hero, enemy, damage );
 	}
 
 	//Hero.move: the hero stepped from a cell (-1 when it was not a walk); what they hold is dragged along.
@@ -129,6 +129,7 @@ public class EssenceHooks {
 		}
 		//Hard shell counts hits per enemy on one visit; mob ids repeat when a kept floor is re-entered
 		Buff.detach( hero, ShellTracker.class );
+		WarriorVerb.syncBuffs( hero );
 		//a hold does not survive a change of floor
 		Buff.detach( hero, Held.class );
 		Buff.detach( hero, Brand.class );
@@ -199,21 +200,6 @@ public class EssenceHooks {
 					EssenceStatRules.isPercent( stat ) ? EssenceStatRules.percent( value ) : value ) );
 		}
 		return out.length() == 0 ? Messages.get( EssenceStat.class, "none" ) : out.toString();
-	}
-
-	//"Rider: Name: what it does" for a later slot; says so when its core gives none.
-	public static String riderLine( EssenceSlot slot ) {
-		CoreRider rider = CoreRider.of( slot );
-		String text = Messages.get( CoreRider.class, rider.id() + "_name" ) + ": " + Messages.get( CoreRider.class, rider.id() + "_desc" );
-		if (CoreRider.strong( slot )) text += " " + Messages.get( CoreRider.class, "strong" );
-		return Messages.get( WndEssences.class, "rider", text );
-	}
-
-	//What a core of this type gives to the essences absorbed after it.
-	public static String coreRiderText( EssenceType type ) {
-		CoreRider rider = CoreRider.of( type.source() );
-		String text = Messages.get( CoreRider.class, rider.id() + "_name" ) + ": " + Messages.get( CoreRider.class, rider.id() + "_desc" );
-		return type.source().strongRider() ? text + " " + Messages.get( CoreRider.class, "strong" ) : text;
 	}
 
 	//Every active of a type as "Name (cost): text" lines.

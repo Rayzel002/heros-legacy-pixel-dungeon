@@ -25,19 +25,25 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 
-//The Warrior's kit, given once when a Hornfather core is absorbed (ClassPathRules): the
+//The Warrior's class, inherited when a Hornfather core is set, and its kit, given once with it (ClassPathRules): the
 //seal on the armour (or loose without armour), and Healing and Rage known. The sword stays as it is,
 //and the throwing stones fall from the dying beast instead (Sanctuary.dropStones).
 class ClassKit {
 
 	static void grant( Hero hero ) {
-		if (hero == null || !ClassPathRules.grantsKit( Labyrinth.start.kitGranted, Labyrinth.start.sanctuaryDone,
+		if (hero == null) return;
+		//the class comes first, then the kit; a save that already has the kit but no class inherits here too
+		String route = ClassPathRules.inheritsClass( Labyrinth.start.classChosen, Labyrinth.start.sanctuaryDone,
+				Labyrinth.start.coreBeast );
+		if (route != null) ClassGrant.become( hero, HeroClass.valueOf( route ) );
+		if (!ClassPathRules.grantsKit( Labyrinth.start.kitGranted, Labyrinth.start.sanctuaryDone,
 				Labyrinth.start.coreBeast )) {
 			return;
 		}

@@ -44,10 +44,14 @@ public class WndCoreEssence extends WndOptions {
 
 	private static String body( EssenceItem item ) {
 		EssenceType type = item.type();
+		if (!EssenceBalance.carriesStats( type )) {
+			return Messages.get( WndCoreEssence.class, "body_tool", EssenceHooks.typeName( type ),
+					EssenceHooks.themeName( type.family() ), EssenceHooks.passiveText( type ),
+					EssenceHooks.activesText( type ) );
+		}
 		return Messages.get( WndCoreEssence.class, "body", EssenceHooks.typeName( type ),
 				EssenceHooks.themeName( type.family() ), EssenceHooks.statLines( item.stats() ),
-				EssenceHooks.passiveText( type ), EssenceHooks.activesText( type ),
-				EssenceHooks.coreRiderText( type ) );
+				EssenceHooks.passiveText( type ), EssenceHooks.activesText( type ) );
 	}
 
 	@Override

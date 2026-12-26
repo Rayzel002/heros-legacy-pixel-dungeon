@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -45,6 +46,9 @@ public class EssenceBarButton extends StyledButton {
 	private EssenceBarModel.Entry entry;
 	private final RenderedTextBlock cost;
 	private final RenderedTextBlock time;
+	//The momentum the hero holds, shown top left on the buttons that spend it; -1 until first drawn.
+	private final RenderedTextBlock momentum;
+	private int shownMomentum = -1;
 
 	public EssenceBarButton( EssenceBarModel.Entry entry ) {
 		super( Chrome.Type.GREY_BUTTON_TR, "", 5 );
@@ -53,6 +57,9 @@ public class EssenceBarButton extends StyledButton {
 		add( cost );
 		time = PixelScene.renderTextBlock( "", 5 );
 		add( time );
+		momentum = PixelScene.renderTextBlock( "", 5 );
+		momentum.hardlight( 0xFFB34D );
+		add( momentum );
 		set( entry );
 	}
 
@@ -67,6 +74,24 @@ public class EssenceBarButton extends StyledButton {
 		icon.alpha( alpha );
 		cost.alpha( alpha );
 		time.alpha( alpha );
+		momentum.alpha( alpha );
+		shownMomentum = -1;
+		showMomentum();
+		layout();
+	}
+
+	@Override
+	public void update() {
+		super.update();
+		showMomentum();
+	}
+
+	//Redraws the momentum count only when it changes.
+	private void showMomentum() {
+		int held = MomentumRules.readsMomentum( entry.active ) ? Momentum.of( Dungeon.hero ) : -1;
+		if (held == shownMomentum) return;
+		shownMomentum = held;
+		momentum.text( held < 0 ? "" : Integer.toString( held ) );
 		layout();
 	}
 
@@ -85,11 +110,13 @@ public class EssenceBarButton extends StyledButton {
 	@Override
 	protected void layout() {
 		super.layout();
-		if (cost == null || time == null) return;
+		if (cost == null || time == null || momentum == null) return;
 		icon.x = x + ( width() - icon.width() ) / 2f;
 		icon.y = y + ( height() - icon.height() ) / 2f;
 		cost.setPos( x + width() - cost.width() - 2, y + height() - cost.height() - 1 );
 		time.setPos( x + width() - time.width() - 2, y + 1 );
+		momentum.setPos( x + 2, y + 1 );
+		PixelScene.align( momentum );
 		PixelScene.align( icon );
 		PixelScene.align( time );
 		PixelScene.align( cost );

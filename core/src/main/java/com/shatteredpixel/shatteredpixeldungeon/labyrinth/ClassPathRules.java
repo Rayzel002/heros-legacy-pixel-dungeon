@@ -23,7 +23,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
-//How a beast's core leads to a class: the kit given at the absorb and the class the guild offers after the Goo.
+//How a beast's core leads to a class: the class inherited and the kit given at the absorb.
 //Only the routes that are built are offered. Pure rules, so they are unit-tested.
 public class ClassPathRules {
 
@@ -40,12 +40,17 @@ public class ClassPathRules {
 
 	//The class the shrine keeper teaches once the core is set (null before it, or when the road is not built).
 	public static String classTalk( boolean sanctuaryDone, int coreBeast ) {
-		return sanctuaryDone ? offeredClass( false, true, coreBeast ) : null;
+		return inheritsClass( false, sanctuaryDone, coreBeast );
 	}
 
 	//The throwing stones spill from the dying Hornfather, once per character (the kit is given after the core).
 	public static boolean dropsStones( boolean kitGranted, int lair ) {
 		return !kitGranted && lair == BeastKind.HORNFATHER.lair();
+	}
+
+	//The Holy Tome waits in the niche chest once the saint is freed, once per character (like the stones).
+	public static boolean dropsTome( boolean kitGranted, int lair ) {
+		return !kitGranted && lair == BeastKind.DROWNED_MOTHER.lair();
 	}
 
 	//The StartItems keys of the Warrior's kit; the sword stays as it is.
@@ -63,10 +68,10 @@ public class ClassPathRules {
 		return hasArmor && !armorHasSeal ? Seal.AFFIX : Seal.LOOSE;
 	}
 
-	//The class the guild offers: the route of the core beast, once the Goo is beaten, while the hero has no class.
-	//Null when nothing is offered (including a beast whose road is not built).
-	public static String offeredClass( boolean classChosen, boolean gooEverBeaten, int coreBeast ) {
-		if (classChosen || !gooEverBeaten || coreBeast < 0 || coreBeast >= SanctuaryRules.LAIRS) return null;
+	//The class the hero inherits from the core beast, on the arrival after the Sanctuary is done, while the hero has
+	//no class. Null when nothing is inherited (including a beast whose road is not built).
+	public static String inheritsClass( boolean classChosen, boolean sanctuaryDone, int coreBeast ) {
+		if (classChosen || !sanctuaryDone || coreBeast < 0 || coreBeast >= SanctuaryRules.LAIRS) return null;
 		String route = BeastKind.ofLair( coreBeast ).route();
 		for (String built : BUILT_ROUTES) {
 			if (built.equals( route )) return route;

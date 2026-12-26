@@ -22,22 +22,19 @@
  */
 package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 
-//Which essence active is running right now, so a core rider can tell what it belongs to. Opened when an
-//active is paid for, closed in EssenceActives.finish. A kill (beforeMobDeath) only counts while it is open,
-//so a hold tick or a poison tick that kills later is not credited. Not saved: a floor change closes it.
+//Which essence active is running right now. Opened when an active is paid for, closed in
+//EssenceActives.finish. Not saved: a floor change closes it.
 final class ActiveContext {
 
 	private static boolean open;
 	private static EssenceSlot slot;
 	private static EssenceActive active;
 	private static int cost;
-	private static boolean refunded;
-	private static boolean relaying;
+	//The momentum the active started with (read before the verb spends it) and whether a hit has landed yet.
+	private static int momentum;
+	private static boolean landed;
 
 	//The hold the hero last started, so the throw that ends it can reopen the context.
 	private static EssenceSlot holdSlot;
@@ -46,11 +43,15 @@ final class ActiveContext {
 
 	private ActiveContext() {}
 
-	//The slot of the power the hero just chose; a verb that pays for itself opens the context after paying.
+	//A verb that pays for itself opens the context after paying.
 	private static EssenceSlot armed;
 
-	static void arm( EssenceSlot from ) {
+	private static int armedMomentum;
+
+	//The slot of the power the hero just chose, and the momentum it starts with.
+	static void arm( EssenceSlot from, int startMomentum ) {
 		armed = from;
+		armedMomentum = startMomentum;
 	}
 
 	//Opens the context for the armed slot; called by a verb right after trySpend succeeded.
@@ -63,8 +64,8 @@ final class ActiveContext {
 		slot = from;
 		active = power;
 		cost = power.cost;
-		refunded = false;
-		relaying = false;
+		momentum = armedMomentum;
+		landed = false;
 		if (power.target != EssenceActive.Target.SELF && HoldRules.holdCapable( power )) {
 			holdSlot = from;
 			holdActive = power;
@@ -77,7 +78,8 @@ final class ActiveContext {
 		slot = null;
 		active = null;
 		cost = 0;
-		relaying = false;
+		momentum = 0;
+		landed = false;
 	}
 
 	//Closes the context when the active did not start (it was refused) and the hero can still act.
@@ -100,8 +102,9 @@ final class ActiveContext {
 		slot = holdSlot;
 		active = holdActive;
 		cost = holdCost;
-		refunded = false;
-		relaying = false;
+		//a throw that ends a hold carries no momentum
+		momentum = 0;
+		landed = false;
 		return true;
 	}
 
@@ -109,42 +112,18 @@ final class ActiveContext {
 		return open;
 	}
 
-	static CoreRider rider() {
-		return open ? CoreRider.of( slot ) : CoreRider.NONE;
-	}
-
-	static boolean strong() {
-		return open && CoreRider.strong( slot );
-	}
-
 	static int cost() {
 		return cost;
 	}
 
-	//Extra stacks a detonation counts: the CUNNING bonus while a cunning active runs, else 0.
-	static int cunningBonus() {
-		return rider().fires( CoreRider.Trigger.DETONATE ) ? RiderRules.cunningBonus( strong() ) : 0;
+	static int momentum() {
+		return momentum;
 	}
 
-	//True once per active: the cost may be refunded only on the first kill.
-	static boolean takeRefund() {
-		if (refunded) return false;
-		refunded = true;
+	//True once per active: only the first landed hit carries the Warrior's bonus.
+	static boolean takeFirstHit() {
+		if (landed) return false;
+		landed = true;
 		return true;
-	}
-
-	static boolean relaying() {
-		return relaying;
-	}
-
-	static void setRelaying( boolean value ) {
-		relaying = value;
-	}
-
-	//Called from Labyrinth.beforeMobDeath: a monster is dying while an active runs.
-	static void beforeMobDeath( Mob mob ) {
-		if (!open || mob == null || mob.alignment != Char.Alignment.ENEMY) return;
-		if (Dungeon.hero == null || !Dungeon.hero.isAlive() || Dungeon.level == null) return;
-		RiderVerb.onKill( Dungeon.hero, mob );
 	}
 }

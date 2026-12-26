@@ -73,7 +73,7 @@ public class TalentsPane extends ScrollPane {
 			}
 		} else {
 			while (tiersAvailable < Talent.MAX_TALENT_TIERS
-					&& Dungeon.hero.lvl+1 >= Talent.tierLevelThresholds[tiersAvailable+1]){
+					&& com.shatteredpixel.shatteredpixeldungeon.labyrinth.Labyrinth.talentLevel(Dungeon.hero)+1 >= Talent.tierLevelThresholds[tiersAvailable+1]){ //Labyrinth: tiers open by class level
 				tiersAvailable++;
 			}
 			if (tiersAvailable > 2 && Dungeon.hero.subClass == HeroSubClass.NONE){
@@ -115,6 +115,7 @@ public class TalentsPane extends ScrollPane {
 		} else {
 			blockText = null;
 		}
+		blockText = com.shatteredpixel.shatteredpixeldungeon.labyrinth.ClasslessTalents.block(mode, content, blockText); //Labyrinth hook
 
 		for (int i = panes.size()-1; i >= 0; i--){
 			content.bringToFront(panes.get(i));

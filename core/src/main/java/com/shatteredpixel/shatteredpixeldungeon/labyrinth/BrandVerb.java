@@ -72,8 +72,7 @@ public class BrandVerb {
 	}
 
 	//Cashes in every brand on the target for damage. Returns the damage dealt (0 when nothing was branded).
-	//extraStacks is the CUNNING rider's bonus: every family present counts that many more stacks.
-	public static int detonate( Hero hero, Char target, int extraStacks ) {
+	public static int detonate( Hero hero, Char target ) {
 		Brand brand = target == null ? null : target.buff( Brand.class );
 		if (brand == null) return 0;
 		//bone brands stay: they are inert while the enemy lives
@@ -82,10 +81,6 @@ public class BrandVerb {
 			brand.detach();
 		} else {
 			brand.set().startLaying( 0 );
-		}
-		if (extraStacks > 0) {
-			cleared = RiderRules.cunningStacks( cleared, extraStacks );
-			RiderVerb.cunningCounted( hero, extraStacks );
 		}
 		int damage = 0;
 		int poison = 0;
@@ -105,6 +100,7 @@ public class BrandVerb {
 		boolean finisher = Labyrinth.essences.hasPassive( EssencePassive.FINISHER );
 		damage = BrandRules.finisher( damage, target.HP, target.HT, finisher );
 		burstEffect( target, total( cleared ), false );
+		if (damage > 0) damage = WarriorVerb.onActiveHit( hero, target, damage );
 		GLog.i( damage > 0 ? Messages.get( BrandVerb.class, "detonated", damage )
 				: Messages.get( BrandVerb.class, "detonated_dot" ) );
 		if (damage > 0) target.damage( damage, hero );
@@ -194,13 +190,13 @@ public class BrandVerb {
 		GLog.i( Messages.get( BrandVerb.class, "thrown", target.name() ) );
 	}
 
-	//Rend on a branded enemy: detonate every brand on it (the CUNNING rider adds stacks).
+	//Rend on a branded enemy: detonate every brand on it.
 	public static int rend( Hero hero, Char target ) {
-		return detonate( hero, target, ActiveContext.cunningBonus() );
+		return detonate( hero, target );
 	}
 
 	//Rend on an enemy with no brands rakes it: a normal weapon hit, then 2 gnoll brands if it still stands.
-	//No detonation, so the CUNNING bonus does not apply. Ends the active itself.
+	//No detonation. Ends the active itself.
 	static void rake( final Hero hero, final Char target ) {
 		hero.busy();
 		hero.sprite.attack( target.pos, new Callback() {

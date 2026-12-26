@@ -34,6 +34,8 @@ public enum HeroSubClass {
 
 	BERSERKER(HeroIcon.BERSERKER),
 	GLADIATOR(HeroIcon.GLADIATOR),
+	RAM_TIMING(HeroIcon.BERSERKER), //Labyrinth
+	BARBARIAN_HIDE(HeroIcon.GLADIATOR), //Labyrinth
 
 	BATTLEMAGE(HeroIcon.BATTLEMAGE),
 	WARLOCK(HeroIcon.WARLOCK),

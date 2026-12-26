@@ -22,16 +22,13 @@
  */
 package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
-//One filled slot: the essence, its fixed stats, and the core that was in slot 0 when it was
-//absorbed (null for the core itself). The later rider comes from that core, fixed at absorb.
+//One filled slot: the essence and its fixed stats.
 public final class EssenceSlot {
 
 	private final EssenceType type;
-	private final EssenceType coreAtAbsorb;
 
-	public EssenceSlot( EssenceType type, EssenceType coreAtAbsorb ) {
+	public EssenceSlot( EssenceType type ) {
 		this.type = type;
-		this.coreAtAbsorb = coreAtAbsorb;
 	}
 
 	public EssenceType type() {
@@ -40,9 +37,5 @@ public final class EssenceSlot {
 
 	public EssenceStats stats() {
 		return EssenceBalance.statsOf( type );
-	}
-
-	public EssenceType coreAtAbsorb() {
-		return coreAtAbsorb;
 	}
 }

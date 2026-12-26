@@ -29,8 +29,8 @@ import org.junit.jupiter.api.Test;
 class LevelRulesTest {
 
 	@Test
-	void aLevelGivesOneMaxHp() {
-		assertEquals( 1, LevelRules.HP_PER_LEVEL );
+	void hpPerLevelIsThree() {
+		assertEquals( 3, LevelRules.HP_PER_LEVEL );
 	}
 
 	@Test
@@ -40,8 +40,8 @@ class LevelRulesTest {
 	}
 
 	@Test
-	void offsetRemovesShatteredsExtraFourPerLevel() {
-		assertEquals( -4, LevelRules.hpOffset( 2 ) );
-		assertEquals( -48, LevelRules.hpOffset( 13 ) );
+	void offsetCutsShatteredsFiveToThree() {
+		assertEquals( -2, LevelRules.hpOffset( 2 ) );
+		assertEquals( -24, LevelRules.hpOffset( 13 ) );
 	}
 }

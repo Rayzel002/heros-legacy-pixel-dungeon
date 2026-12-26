@@ -49,7 +49,7 @@ public class GroveTiles {
 	}
 
 	static String featuresTex( int lair ) {
-		return isGrove( lair ) ? FEATURES : Assets.Environment.TERRAIN_FEATURES;
+		return isGrove( lair ) ? FEATURES : lair == 1 ? MotherRoomTiles.NAVE_FEATURES : Assets.Environment.TERRAIN_FEATURES;
 	}
 
 	//The lairlevel text key (before _name / _desc) for a grove tile, or null when Shattered's own text fits.

@@ -33,7 +33,7 @@ import java.util.List;
 
 //Every essence colour the game can know (essence-set.md). The id is name() and is saved as
 //text, so never rename a constant. A repeated stat in the lines means a double line ("++").
-//The penalty is one stat that gets a negative roll, or null for none. Pure data.
+//Lines and penalty of non-beast types are ignored (power-system-design 1). The penalty is one stat that gets a negative roll, or null for none. Pure data.
 public enum EssenceType {
 
 	RAT_GREY( RAT, 0x9C9C9C, new EssenceStat[]{ HP }, EVASION, GNAWING, BURROW ),

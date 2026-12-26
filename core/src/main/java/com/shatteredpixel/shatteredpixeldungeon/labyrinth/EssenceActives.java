@@ -67,8 +67,8 @@ public class EssenceActives {
 
 	//As finish, for an active whose time depends on how it went (a charge that missed takes a full turn).
 	static void finish( Hero hero, EssenceActive active, float time ) {
-		RiderVerb.onFinish( hero, active );
 		ActiveContext.close();
+		WarriorVerb.onActiveFinished( hero );
 		if (ActiveTimes.instant( active )) INSTANT.mark( Actor.now() );
 		hero.spendAndNext( time );
 		PrimerCards.trigger( GuildPrimer.Card.FIRST_ACTIVE );
@@ -177,8 +177,9 @@ public class EssenceActives {
 	//Checks the target, spends the cost and runs the active. Does nothing when it cannot run.
 	static void use( int slotIndex, EssenceActive active, int cell ) {
 		EssenceSlot slot = Labyrinth.essences.slot( slotIndex );
-		ActiveContext.arm( slot );
 		Hero hero = Dungeon.hero;
+		//read first: the verbs spend the momentum before they hit
+		ActiveContext.arm( slot, active.target == EssenceActive.Target.SELF ? Momentum.of( hero ) : Momentum.toward( hero, cell ) );
 		if (!usable( active )) {
 			warnUnusable( active );
 			return;
@@ -223,7 +224,6 @@ public class EssenceActives {
 		//read before the touch: a venom brand must not turn a rake into a detonation
 		BrandRules.RendMode rendMode = active == EssenceActive.REND ? BrandRules.rendMode( BrandVerb.stackTotal( enemy ) ) : null;
 		ActiveContext.open( slot, active );
-		RiderVerb.touch( hero, enemy, active );
 		switch (active) {
 			case BRAND_THROW:
 				BrandVerb.brandThrow( hero, enemy, 2 );
@@ -271,13 +271,14 @@ public class EssenceActives {
 		if (cell < 0 || cell >= level.length() || !level.heroFOV[cell]) return null;
 		Char enemy = Actor.findChar( cell );
 		if (enemy == null || !enemy.isAlive() || enemy.alignment != Char.Alignment.ENEMY) return null;
-		if (level.distance( hero.pos, cell ) > active.range) return null;
+		int range = active.range + WarriorVerb.extraReach( hero, active.range );
+		if (level.distance( hero.pos, cell ) > range) return null;
 		if (active.target == EssenceActive.Target.ADJACENT && !level.adjacent( hero.pos, cell )) return null;
 		//Tracker's mind vision widens heroFOV, so brand shots also need a clear line
 		boolean shot = active == EssenceActive.BRAND_THROW || active == EssenceActive.BRAND_THROW_WIDE;
 		if (shot && new Ballistica( hero.pos, cell, Ballistica.PROJECTILE ).collisionPos != cell) return null;
 		//laying is MAGIC: it flies over creatures, only walls stop it
-		if (active == EssenceActive.BRAND_LAYING && !SoulBolt.inSight( hero, cell, active.range )) return null;
+		if (active == EssenceActive.BRAND_LAYING && !SoulBolt.inSight( hero, cell, range )) return null;
 		return enemy;
 	}
 

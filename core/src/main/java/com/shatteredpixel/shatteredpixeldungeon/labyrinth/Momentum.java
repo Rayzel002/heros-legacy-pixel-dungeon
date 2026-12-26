@@ -31,30 +31,42 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.watabou.noosa.Image;
 
-//The hero's MOMENTUM: 1 for every tile walked in a straight line, up to 5 (rules in MomentumRules). Only the
-//time of the last step is kept, so a pause is noticed the moment momentum is read, whatever order the actors run
-//in; the turn tick only tidies the icon away. Not saved with a count: after a load it starts empty and removes
-//itself. Saved by class name, so never rename this class (it is not Shattered's own Momentum buff).
+//The hero's MOMENTUM: 1 for every tile walked, up to 5, kept in quarter points (rules in MomentumRules). It reads
+//the general direction of the last two steps: a step or an aim near that heading counts in full, sideways half,
+//behind a quarter. Only the time of the last step is kept, so a pause is noticed the moment momentum is read,
+//whatever order the actors run in; the turn tick only tidies the icon away. Not saved with a count: after a load
+//it starts empty and removes itself. Saved by class name, so never rename this class (it is not Shattered's own
+//Momentum buff).
 public class Momentum extends Buff {
 
-	private int count = 0;
-	private int dir = MomentumRules.NO_DIR;
+	private int quarters = 0;
+	private int lastDx = 0;
+	private int lastDy = 0;
+	private int prevDx = 0;
+	private int prevDy = 0;
 	private float lastStep = -1000f;
 
 	{
 		type = buffType.NEUTRAL;
 	}
 
-	//The live momentum of this character: 0 when it has none or has paused.
+	//The live whole points of this character: 0 when it has none or has paused.
 	public static int of( Char ch ) {
 		Momentum momentum = ch == null ? null : ch.buff( Momentum.class );
 		return momentum == null ? 0 : momentum.count();
 	}
 
-	//The way the live run is heading, NO_DIR when there is no live count.
-	public static int dirOf( Char ch ) {
+	//The whole points that count toward an aim at a cell, given the way the hero has been heading.
+	public static int toward( Char ch, int aimCell ) {
 		Momentum momentum = ch == null ? null : ch.buff( Momentum.class );
-		return momentum == null || momentum.count() <= 0 ? MomentumRules.NO_DIR : momentum.dir;
+		if (momentum == null || aimCell < 0) return 0;
+		int quarters = momentum.quarters();
+		if (quarters <= 0) return 0;
+		int width = Dungeon.level.width();
+		int[] heading = MomentumRules.recentHeading( momentum.prevDx, momentum.prevDy, momentum.lastDx, momentum.lastDy );
+		int share = MomentumRules.share( heading[0], heading[1],
+				aimCell % width - ch.pos % width, aimCell / width - ch.pos / width );
+		return MomentumRules.spend( quarters, share );
 	}
 
 	//Empties this character's momentum (spent, or a fight began).
@@ -62,37 +74,37 @@ public class Momentum extends Buff {
 		if (ch != null) Buff.detach( ch, Momentum.class );
 	}
 
-	//A rider grants momentum after an active: added to what the hero has, up to the cap, counted from now.
-	static void grant( Hero hero, int gain ) {
-		if (hero == null || Winded.on( hero )) return;
-		Momentum momentum = Buff.affect( hero, Momentum.class );
-		if (momentum.count() <= 0) momentum.dir = MomentumRules.NO_DIR;
-		momentum.count = MomentumRules.grant( momentum.count(), gain );
-		momentum.lastStep = Actor.now();
-		BuffIndicator.refreshHero();
-		if (momentum.count > 0) PrimerCards.trigger( GuildPrimer.Card.MOMENTUM );
-	}
-
 	//The hero just moved from a cell (-1 when it was not a walk): gain more tiles' worth, a new line, or nothing.
 	static void moved( Char hero, int from, int to, int gain ) {
-		if (from < 0 || Winded.on( hero )) {
+		int width = Dungeon.level.width();
+		if (from < 0 || Winded.on( hero ) || MomentumRules.direction( from, to, width ) == MomentumRules.NO_DIR) {
 			clear( hero );
 			return;
 		}
 		Momentum momentum = Buff.affect( hero, Momentum.class );
-		momentum.step( MomentumRules.direction( from, to, Dungeon.level.width() ), gain );
-		if (momentum.count <= 0) clear( hero );
+		momentum.step( to % width - from % width, to / width - from / width, gain );
+		if (momentum.quarters <= 0) clear( hero );
 		else PrimerCards.trigger( GuildPrimer.Card.MOMENTUM );
 	}
 
+	//Live whole points.
 	public int count() {
-		return MomentumRules.valid( count, Actor.now() - lastStep, stepTime(), coil() );
+		return quarters() / MomentumRules.QUARTERS;
 	}
 
-	private void step( int newDir, int gain ) {
+	//Live quarter points: 0 when the hero paused.
+	public int quarters() {
+		return MomentumRules.valid( quarters, Actor.now() - lastStep, stepTime(), coil() );
+	}
+
+	private void step( int dx, int dy, int gain ) {
 		boolean continuing = MomentumRules.continuing( Actor.now() - lastStep, stepTime(), coil() );
-		count = MomentumRules.advance( count, dir, newDir, continuing, gain );
-		dir = newDir;
+		int share = MomentumRules.stepShare( prevDx, prevDy, lastDx, lastDy, dx, dy );
+		quarters = MomentumRules.stepQuarters( quarters, share, gain, continuing );
+		prevDx = continuing ? lastDx : 0;
+		prevDy = continuing ? lastDy : 0;
+		lastDx = dx;
+		lastDy = dy;
 		lastStep = Actor.now();
 		BuffIndicator.refreshHero();
 	}
@@ -115,7 +127,7 @@ public class Momentum extends Buff {
 
 	@Override
 	public boolean act() {
-		if (count() <= 0 || !Labyrinth.essences.usesMomentum()) {
+		if (quarters() <= 0 || !Labyrinth.buildsMomentum()) {
 			detach();
 			return true;
 		}
@@ -125,12 +137,14 @@ public class Momentum extends Buff {
 
 	@Override
 	public int icon() {
-		return count() > 0 ? BuffIndicator.MOMENTUM : BuffIndicator.NONE;
+		return quarters() > 0 ? BuffIndicator.MOMENTUM : BuffIndicator.NONE;
 	}
 
 	@Override
 	public void tintIcon( Image icon ) {
-		icon.hardlight( 1f, 0.7f, 0.3f );
+		//gold while a power started now would be perfect
+		if (WarriorRules.inPerfectWindow( Labyrinth.warriorPath(), count(), Labyrinth.warriorStage() )) icon.hardlight( 1f, 0.9f, 0.2f );
+		else icon.hardlight( 1f, 0.7f, 0.3f );
 	}
 
 	@Override
@@ -140,6 +154,6 @@ public class Momentum extends Buff {
 
 	@Override
 	public String desc() {
-		return Messages.get( this, "desc", count(), MomentumRules.MAX );
+		return Messages.get( this, "desc", MomentumRules.exact( quarters() ), MomentumRules.MAX );
 	}
 }

@@ -53,7 +53,8 @@ class GroveTilesTest {
 		for (int lair = -1; lair < SanctuaryRules.LAIRS; lair++) {
 			if (lair == 0) continue;
 			assertEquals( Assets.Environment.RAISED_TERRAIN, GroveTiles.raisedTex( lair ) );
-			assertEquals( Assets.Environment.TERRAIN_FEATURES, GroveTiles.featuresTex( lair ) );
+			//lair 1 has its own features sheet: the church door's leaf over the stock door overlays
+			assertEquals( lair == 1 ? MotherRoomTiles.NAVE_FEATURES : Assets.Environment.TERRAIN_FEATURES, GroveTiles.featuresTex( lair ) );
 		}
 	}
 

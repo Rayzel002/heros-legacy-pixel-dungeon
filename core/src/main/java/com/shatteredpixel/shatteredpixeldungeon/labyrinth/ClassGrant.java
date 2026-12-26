@@ -28,22 +28,25 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.StatusPane;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 
-//The guild registers the hero as a class: the class, its talents, the title and the look change at once.
+//The hero inherits a class from the core beast: the class, its talents, the title and the look change at once.
 class ClassGrant {
 
 	static void become( Hero hero, HeroClass cls ) {
 		hero.heroClass = cls;
 		Labyrinth.start.classChosen = true;
-		TownNpc.refreshAlerts(); //Labyrinth: the clerk no longer offers a class
+		Labyrinth.start.classGrantLevel = hero.lvl;
 		StartKit.clearTalents( hero );
 		Talent.initClassTalents( hero );
 		if (hero.sprite instanceof HeroSprite) ( (HeroSprite) hero.sprite ).disguise( cls );
 		GameScene.updateAvatar();
 		if (hero.talentPointsAvailable( 1 ) > 0) StatusPane.talentBlink = 10f;
+		//on an arrival the sprite may still belong to the old scene: show the title only when it is on a live scene
+		if (hero.sprite != null && hero.sprite.parent != null && hero.sprite.visible) hero.sprite.showStatus( CharSprite.POSITIVE, cls.title() );
 		GLog.p( Messages.get( ClassGrant.class, "became", cls.title() ) );
 	}
 }

@@ -61,6 +61,10 @@ class EssenceStatRulesTest {
 	@Test
 	void evasionAndAccuracyLinesCountOneEachWhateverTheGrade() {
 		for (EssenceType type : EssenceType.values()) {
+			if (BeastKind.ofAspect( type ) == null) {
+				assertEquals( 0, EssenceBalance.statsOf( type ).get( EssenceStat.EVASION ), type.id() );
+				continue;
+			}
 			int evasionLines = java.util.Collections.frequency( type.lines(), EssenceStat.EVASION );
 			int expected = evasionLines - ( type.penalty() == EssenceStat.EVASION && type.source().grade.hasPenalty() ? 1 : 0 );
 			assertEquals( expected, EssenceBalance.statsOf( type ).get( EssenceStat.EVASION ), type.id() );

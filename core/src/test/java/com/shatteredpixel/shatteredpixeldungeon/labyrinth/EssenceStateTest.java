@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -33,9 +34,8 @@ import com.watabou.utils.Bundle;
 import org.junit.jupiter.api.Test;
 
 class EssenceStateTest {
-	private static final EssenceStats TAN = EssenceBalance.statsOf( EssenceType.GNOLL_TAN );
-	private static final EssenceStats GREEN = EssenceBalance.statsOf( EssenceType.CRAB_GREEN );
-	private static final EssenceStats RED = EssenceBalance.statsOf( EssenceType.CRAB_RED );
+	private static final EssenceStats BULWARK = EssenceBalance.statsOf( EssenceType.HORNFATHER_BULWARK );
+	private static final EssenceStats CHARGING = EssenceBalance.statsOf( EssenceType.HORNFATHER_CHARGING );
 
 
 	@Test
@@ -50,8 +50,9 @@ class EssenceStateTest {
 	@Test
 	void absorbKeepsStats() {
 		EssenceState state = new EssenceState();
-		state.absorb( EssenceType.CRAB_GREEN, 2 );
-		assertEquals( GREEN, state.slot( 0 ).stats() );
+		state.absorb( EssenceType.HORNFATHER_BULWARK, 2 );
+		assertEquals( BULWARK, state.slot( 0 ).stats() );
+		assertNotEquals( EssenceStats.ZERO, BULWARK );
 	}
 
 	@Test
@@ -90,9 +91,9 @@ class EssenceStateTest {
 	void totalStatsSumsSlots() {
 		EssenceState state = new EssenceState();
 		assertEquals( EssenceStats.ZERO, state.totalStats() );
-		state.absorb( EssenceType.GNOLL_TAN, 2 );
-		state.absorb( EssenceType.CRAB_GREEN, 2 );
-		assertEquals( EssenceBalance.statsOf( EssenceType.GNOLL_TAN ).coreBoosted().plus( EssenceBalance.statsOf( EssenceType.CRAB_GREEN ) ),
+		state.absorb( EssenceType.HORNFATHER_BULWARK, 2 );
+		state.absorb( EssenceType.DROWNED_CLING, 2 );
+		assertEquals( BULWARK.coreBoosted().plus( EssenceBalance.statsOf( EssenceType.DROWNED_CLING ) ),
 				state.totalStats() );
 	}
 
@@ -108,16 +109,15 @@ class EssenceStateTest {
 	@Test
 	void replaceSwapsStats() {
 		EssenceState state = new EssenceState();
-		state.absorb( EssenceType.GNOLL_TAN, 2 );
-		state.absorb( EssenceType.CRAB_GREEN, 2 );
+		state.absorb( EssenceType.HORNFATHER_BULWARK, 2 );
+		state.absorb( EssenceType.DROWNED_CLING, 2 );
 
-		assertTrue( state.replace( 1, EssenceType.CRAB_RED, 2 ) );
+		assertTrue( state.replace( 1, EssenceType.HORNFATHER_CHARGING, 2 ) );
 
-		assertEquals( EssenceType.CRAB_RED, state.slot( 1 ).type() );
-		assertEquals( RED, state.slot( 1 ).stats() );
-		assertFalse( state.has( EssenceType.CRAB_GREEN ) );
-		assertEquals( TAN.coreBoosted().plus( RED ), state.totalStats() );
-		assertEquals( EssenceType.GNOLL_TAN, state.slot( 1 ).coreAtAbsorb() );
+		assertEquals( EssenceType.HORNFATHER_CHARGING, state.slot( 1 ).type() );
+		assertEquals( CHARGING, state.slot( 1 ).stats() );
+		assertFalse( state.has( EssenceType.DROWNED_CLING ) );
+		assertEquals( BULWARK.coreBoosted().plus( CHARGING ), state.totalStats() );
 	}
 
 	@Test
@@ -139,15 +139,6 @@ class EssenceStateTest {
 		assertFalse( state.replace( 0, EssenceType.CRAB_RED, 2 ) );
 		assertEquals( EssenceType.GNOLL_TAN, state.slot( 0 ).type() );
 		assertFalse( state.has( EssenceType.CRAB_RED ) );
-	}
-
-	@Test
-	void coreAtAbsorbRecorded() {
-		EssenceState state = new EssenceState();
-		state.absorb( EssenceType.GNOLL_TAN, 2 );
-		state.absorb( EssenceType.CRAB_GREEN, 2 );
-		assertEquals( EssenceType.GNOLL_TAN, state.slot( 1 ).coreAtAbsorb() );
-		assertNull( state.slot( 0 ).coreAtAbsorb() );
 	}
 
 	@Test
@@ -199,7 +190,6 @@ class EssenceStateTest {
 		assertNull( state.coreFamily() );
 		assertEquals( Result.ABSORBED, state.absorb( EssenceType.GNOLL_GREY, 2 ) );
 		assertEquals( EssenceType.GNOLL_GREY, state.slot( 0 ).type() );
-		assertNull( state.slot( 0 ).coreAtAbsorb() );
 	}
 
 	@Test
@@ -247,13 +237,39 @@ class EssenceStateTest {
 		assertEquals( EssenceBalance.statsOf( EssenceType.CRAB_GREEN ), loaded.slot( 0 ).stats() );
 		assertEquals( EssenceType.GNOLL_GREY, loaded.slot( 1 ).type() );
 		assertEquals( EssenceBalance.statsOf( EssenceType.GNOLL_GREY ), loaded.slot( 1 ).stats() );
-		assertEquals( EssenceType.CRAB_GREEN, loaded.slot( 1 ).coreAtAbsorb() );
-		assertNull( loaded.slot( 0 ).coreAtAbsorb() );
 		assertFalse( loaded.markKilled( EssenceSource.GNOLL ) );
 		assertTrue( loaded.markKilled( EssenceSource.CRAB ) );
 		assertTrue( loaded.discovered().contains( "SIDEWINDER" ) );
 		assertEquals( 5, loaded.pool().points() );
 		assertEquals( 2, loaded.clock() );
+	}
+
+	@Test
+	void oldSaveWithCoreKeysLoadsSameSlots() {
+		Bundle bundle = new Bundle();
+		bundle.put( "equipped", new String[]{ "CRAB_GREEN", "GNOLL_TAN", "", "", "" } );
+		bundle.put( "equipped_core", new String[]{ "", "CRAB_GREEN", "", "", "" } );
+		EssenceState state = new EssenceState();
+		state.restoreFromBundle( bundle );
+		assertEquals( EssenceType.CRAB_GREEN, state.slot( 0 ).type() );
+		assertEquals( EssenceType.GNOLL_TAN, state.slot( 1 ).type() );
+		assertEquals( 2, state.count() );
+		Bundle again = new Bundle();
+		state.storeInBundle( again );
+		assertFalse( again.contains( "equipped_core" ), "the core keys are no longer written" );
+	}
+
+	@Test
+	void usesMomentumReadsEssencesOnly() {
+		//a crab core used to make every later essence a momentum builder; now only the essences themselves count
+		EssenceState state = new EssenceState();
+		state.absorb( EssenceType.CRAB_GREEN, 3 );
+		state.absorb( EssenceType.GNOLL_TAN, 3 );
+		assertFalse( state.usesMomentum() );
+		EssenceState charging = new EssenceState();
+		charging.absorb( EssenceType.GNOLL_TAN, 3 );
+		charging.absorb( EssenceType.HORNFATHER_CHARGING, 3 );
+		assertTrue( charging.usesMomentum() );
 	}
 
 	@Test
@@ -310,5 +326,41 @@ class EssenceStateTest {
 		assertNull( state.slot( 1 ) );
 		assertEquals( 1, state.count() );
 		assertFalse( state.markKilled( EssenceSource.CRAB ) );
+	}
+
+	@Test
+	void fitDuplicateFirst() {
+		EssenceState state = new EssenceState();
+		state.absorb( EssenceType.GNOLL_TAN, 1 );
+		assertEquals( EssenceState.Fit.DUPLICATE, state.fit( EssenceType.GNOLL_TAN, 1 ) );
+	}
+
+	@Test
+	void fitBecomesCoreWhenSlotZeroEmpty() {
+		assertEquals( EssenceState.Fit.BECOMES_CORE, new EssenceState().fit( EssenceType.CRAB_RED, 1 ) );
+	}
+
+	@Test
+	void fitFreeSlot() {
+		EssenceState state = new EssenceState();
+		state.absorb( EssenceType.GNOLL_TAN, 3 );
+		assertEquals( EssenceState.Fit.FREE_SLOT, state.fit( EssenceType.CRAB_RED, EssenceRules.slotsFor( 3 ) ) );
+	}
+
+	@Test
+	void fitLockedBelowLevelThree() {
+		EssenceState state = new EssenceState();
+		state.absorb( EssenceType.GNOLL_TAN, EssenceRules.slotsFor( 2 ) );
+		assertEquals( EssenceState.Fit.LOCKED, state.fit( EssenceType.CRAB_RED, EssenceRules.slotsFor( 2 ) ) );
+	}
+
+	@Test
+	void fitReplaceWhenAllOpenFull() {
+		EssenceState state = new EssenceState();
+		int open = EssenceRules.slotsFor( 3 );
+		state.absorb( EssenceType.GNOLL_TAN, open );
+		state.absorb( EssenceType.CRAB_GREEN, open );
+		assertEquals( 2, open );
+		assertEquals( EssenceState.Fit.REPLACE, state.fit( EssenceType.CRAB_RED, open ) );
 	}
 }

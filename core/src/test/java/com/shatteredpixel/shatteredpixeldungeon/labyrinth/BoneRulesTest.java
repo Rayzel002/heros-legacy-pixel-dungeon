@@ -74,11 +74,10 @@ class BoneRulesTest {
 
 	@Test
 	void stacksAddUp() {
-		assertEquals( 3, BoneRules.stacks( 1, 1, 1 ) );
-		assertEquals( 7, BoneRules.stacks( 3, 2, 2 ), "the cap is applied by burst" );
-		assertEquals( 12, BoneRules.burst( BoneRules.stacks( 3, 2, 2 ) ) );
-		assertEquals( 0, BoneRules.stacks( 0, 0, 0 ) );
-		assertEquals( 0, BoneRules.stacks( 0, 0, 2 ), "cunning alone starts no burst" );
-		assertEquals( 0, BoneRules.stacks( -1, 0, 0 ) );
+		assertEquals( 2, BoneRules.stacks( 1, 1 ) );
+		assertEquals( 5, BoneRules.stacks( 3, 2 ), "the cap is applied by burst" );
+		assertEquals( 12, BoneRules.burst( BoneRules.stacks( 3, 2 ) ) );
+		assertEquals( 0, BoneRules.stacks( 0, 0 ) );
+		assertEquals( 0, BoneRules.stacks( -1, 0 ) );
 	}
 }

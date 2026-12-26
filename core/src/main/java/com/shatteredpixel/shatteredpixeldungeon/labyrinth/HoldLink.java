@@ -35,6 +35,8 @@ public class HoldLink {
 	private static final String CRUSH = "hold_crush";
 	private static final String HEALED = "hold_healed";
 	private static final String ORIGIN = "hold_origin";
+	private static final String MAX = "hold_max";
+	private static final String HIT = "hold_hit";
 
 	private int holderId = -1;
 	private int drain;
@@ -43,6 +45,10 @@ public class HoldLink {
 	private float bonus;
 	private boolean crush;
 	private int healed;
+	//the most turns this hold lasts, or 0 for the usual HoldRules.MAX_TURNS (what an older save has too)
+	private int maxTurns;
+	//what a hit on the holder adds to the next struggle, or 0 for the usual HoldRules.HIT_BONUS
+	private float hitBonus;
 	//the hero active that started this hold, or null (a monster's hold, or an older save)
 	private EssenceActive origin;
 
@@ -54,6 +60,30 @@ public class HoldLink {
 		this.holderId = holderId;
 		this.drain = drain;
 		this.throwable = throwable;
+	}
+
+	//A hold that always ends after maxTurns struggle turns (a lamprey's).
+	public static HoldLink capped( int holderId, int drain, int maxTurns ) {
+		HoldLink link = new HoldLink( holderId, drain, false );
+		link.maxTurns = maxTurns;
+		link.hitBonus = LampreyRules.HIT_BONUS;
+		return link;
+	}
+
+	//What a hit on the holder adds to the held one's next struggle.
+	public float hitBonus() {
+		return hitBonus > 0f ? hitBonus : HoldRules.HIT_BONUS;
+	}
+
+	//The chance the next struggle breaks free: none on the grab turn, certain once the hold has run its course.
+	public float nextBreakChance( int victimHT, int holderHT, boolean suction ) {
+		if (turns == 0) return 0f;
+		if (turns >= maxTurns()) return 1f;
+		return HoldRules.breakChance( victimHT, holderHT, turns, bonus, suction );
+	}
+
+	public int maxTurns() {
+		return maxTurns > 0 ? maxTurns : HoldRules.MAX_TURNS;
 	}
 
 	//A constricting hold: it crushes instead of draining, and cannot be thrown.
@@ -88,6 +118,11 @@ public class HoldLink {
 		return drain;
 	}
 
+	//A hold that grows harsher mid-way (a dragged hero is deeper in the Mother's ground).
+	public void setDrain( int amount ) {
+		drain = Math.max( 0, amount );
+	}
+
 	public boolean throwable() {
 		return throwable;
 	}
@@ -120,7 +155,7 @@ public class HoldLink {
 			turns++;
 			return false;
 		}
-		if (turns >= HoldRules.MAX_TURNS) return true;
+		if (turns >= maxTurns()) return true;
 		float chance = HoldRules.breakChance( victimHT, holderHT, turns, bonus, suction );
 		bonus = 0f;
 		turns++;
@@ -135,6 +170,8 @@ public class HoldLink {
 		bundle.put( BONUS, bonus );
 		bundle.put( CRUSH, crush );
 		bundle.put( HEALED, healed );
+		if (maxTurns > 0) bundle.put( MAX, maxTurns );
+		if (hitBonus > 0f) bundle.put( HIT, hitBonus );
 		if (origin != null) bundle.put( ORIGIN, origin.name() );
 	}
 
@@ -146,6 +183,8 @@ public class HoldLink {
 		bonus = bundle.getFloat( BONUS );
 		crush = bundle.getBoolean( CRUSH );
 		healed = bundle.contains( HEALED ) ? bundle.getInt( HEALED ) : 0;
+		maxTurns = bundle.contains( MAX ) ? bundle.getInt( MAX ) : 0;
+		hitBonus = bundle.contains( HIT ) ? bundle.getFloat( HIT ) : 0f;
 		origin = null;
 		if (bundle.contains( ORIGIN )) {
 			try {

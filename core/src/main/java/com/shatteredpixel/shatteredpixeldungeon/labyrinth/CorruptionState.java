@@ -27,7 +27,7 @@ import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
 
 //How far the corruption has climbed: one saved step on the fixed track. Which floors that covers is
-//worked out from the deepest floor (CorruptionRules), so nothing else is stored.
+//worked out from the step (CorruptionRules), so nothing else is stored.
 public class CorruptionState implements Bundlable {
 
 	public static final String KEY = "lab_corruption";

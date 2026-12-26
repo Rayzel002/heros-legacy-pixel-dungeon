@@ -50,6 +50,11 @@ public class MomentumVerb {
 	//True while a hit is part of a Whirlwind step: such a hit neither spends nor clears momentum.
 	private static boolean striking = false;
 
+	//True while a Whirlwind step's blows are struck: they belong to no active.
+	static boolean striking() {
+		return striking;
+	}
+
 	//True only while a charge's blow is struck: EssenceHooks.accuracyMult then gives infinite accuracy, so the
 	//wind-up (not evasion) is the dodge.
 	private static boolean chargeBlow = false;
@@ -71,7 +76,7 @@ public class MomentumVerb {
 	//Hero.move, through EssenceHooks: counts the step, then Whirlwind step strikes whoever the hero circled.
 	public static void onHeroMoved( Hero hero, int from ) {
 		if (hero == null || Dungeon.level == null || Dungeon.depth <= 0) return;
-		if (Labyrinth.essences.usesMomentum()) {
+		if (Labyrinth.buildsMomentum()) {
 			float tilesPerTurn = hero.speed() * ActionTime.timeScale( hero );
 			Momentum.moved( hero, from, hero.pos, MomentumRules.stepGain( tilesPerTurn, scurryGain( hero, from ) ) );
 		} else {
@@ -86,8 +91,7 @@ public class MomentumVerb {
 	//when the enemy lies the way the hero was running.
 	public static int onHeroHit( Hero hero, Char enemy, int damage ) {
 		if (striking || Dungeon.depth <= 0) return damage;
-		int count = forwardCount( hero, enemy == null ? MomentumRules.NO_DIR
-				: MomentumRules.heading( hero.pos, enemy.pos, Dungeon.level.width() ) );
+		int count = enemy == null ? 0 : Momentum.toward( hero, enemy.pos );
 		Momentum.clear( hero );
 		if (count <= 0 || !Labyrinth.essences.hasPassive( EssencePassive.RUN_UP )
 				|| hero.belongings.attackingWeapon() instanceof MissileWeapon) {
@@ -96,17 +100,6 @@ public class MomentumVerb {
 		int bonus = MomentumRules.runUpBonus( count );
 		if (bonus > 0) GLog.p( Messages.get( MomentumVerb.class, "run_up", bonus ) );
 		return damage + bonus;
-	}
-
-	//The hero's momentum as a payoff aimed along attackDir reads it (see MomentumRules.forward).
-	static int forwardCount( Hero hero, int attackDir ) {
-		return MomentumRules.forward( Momentum.of( hero ), Momentum.dirOf( hero ), attackDir );
-	}
-
-	//The way the first step of a line from the hero to a cell points.
-	static int firstStep( Hero hero, int[] cells ) {
-		return cells.length < 2 ? MomentumRules.NO_DIR
-				: MomentumRules.direction( hero.pos, cells[1], Dungeon.level.width() );
 	}
 
 	//Scurry: a step away from an adjacent enemy stores 2 instead of 1.
@@ -151,9 +144,10 @@ public class MomentumVerb {
 			GLog.w( Messages.get( MomentumVerb.class, "no_line" ) );
 			return;
 		}
-		int[] full = line( hero.pos, cell, MomentumRules.MAX );
-		final int runUp = forwardCount( hero, firstStep( hero, full ) );
-		int tiles = MomentumRules.chargeTiles( runUp );
+		int reach = WarriorVerb.extraReach( hero, MomentumRules.MAX );
+		int[] full = line( hero.pos, cell, MomentumRules.MAX + reach );
+		final int runUp = Momentum.toward( hero, cell );
+		int tiles = MomentumRules.chargeTiles( runUp ) + reach;
 		final int[] cells = java.util.Arrays.copyOf( full, Math.min( full.length, tiles + 1 ) );
 		final MomentumRules.ChargePlan plan = MomentumRules.planCharge( kinds( hero, cells ), tiles );
 		if (plan.refused() || ( plan.outcome == MomentumRules.Outcome.HIT && !MomentumRules.lungeHits( plan ) )) {
@@ -178,7 +172,7 @@ public class MomentumVerb {
 				if (victim != null && victim.isAlive() && Dungeon.level.adjacent( hero.pos, victim.pos )) {
 					hit = true;
 					AttackIndicator.target( victim );
-					RiderVerb.touch( hero, victim, EssenceActive.MOMENTUM_CHARGE );
+					GLog.i( Messages.get( MomentumVerb.class, "charge_hit", plan.tiles, MomentumRules.chargeDamage( plan.tiles ) ) );
 					ClashVerb.recordCharge( runUp, plan.tiles );
 					if (!( victim instanceof RamBeetle ) || !ClashVerb.heroInto( hero, (RamBeetle) victim, runUp, plan.tiles )) {
 						chargeAttack( hero, victim, MomentumRules.chargeDamage( plan.tiles ) );
@@ -204,8 +198,7 @@ public class MomentumVerb {
 
 	//Claw rush: one quick hit per momentum (at most 4) on the adjacent enemy, each at 60% damage.
 	public static void clawRush( Hero hero, Char enemy ) {
-		int hits = MomentumRules.clawRushHits( forwardCount( hero,
-				MomentumRules.heading( hero.pos, enemy.pos, Dungeon.level.width() ) ) );
+		int hits = MomentumRules.clawRushHits( Momentum.toward( hero, enemy.pos ) );
 		Momentum.clear( hero );
 		hero.busy();
 		rush( hero, enemy, hits );

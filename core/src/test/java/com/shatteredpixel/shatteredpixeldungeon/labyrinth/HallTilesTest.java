@@ -127,16 +127,48 @@ class HallTilesTest {
 	}
 
 	@Test
-	void overFogLayerHoldsEveryGateFrontWithTheTopsOverThem() {
+	void overFogLayerHoldsTheGateFrontsUpperRowsWithTheTopsOverThem() {
 		int[] layer = HallTiles.overFog( variance( 90 ) );
 		int[] fronts = HallTiles.gateFronts();
+		int[] feet = HallTiles.props();
 		int[] tops = HallTiles.over( variance( 90 ) );
 
 		for (int c = 0; c < layer.length; c++) {
-			assertEquals( tops[c] >= 0 ? tops[c] : fronts[c], layer[c], "cell " + c );
+			boolean foot = fronts[c] >= HallTiles.GATE && feet[c] == fronts[c];
+			assertEquals( tops[c] >= 0 ? tops[c] : foot ? -1 : fronts[c], layer[c], "cell " + c );
 		}
 		assertEquals( 54, count( fronts ), "six 3x3 fronts" );
 		assertEquals( HallTiles.GATE + 4 * 9, layer[cell( 2, 2 )], "gate 4's top-left frame, the first fogged cell" );
+	}
+
+	@Test
+	void noGateFrontPictureOverTheFogCoversACharacterOrItsHead() {
+		int[] layer = HallTiles.overFog( variance( 90 ) );
+		int[] tiles = HallLayout.tiles();
+
+		for (int c = 0; c < layer.length; c++) {
+			if (layer[c] < HallTiles.GATE || layer[c] >= HallTiles.ALTAR) continue;    //braziers' tops overhang the nave on purpose
+			boolean standable = ( com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.flags[tiles[c]]
+					& com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.PASSABLE ) != 0;
+			assertTrue( !standable, "cell " + c + " is walkable" );
+			if (c + W < tiles.length) {
+				boolean below = ( com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.flags[tiles[c + W]]
+						& com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.PASSABLE ) != 0;
+				assertTrue( !below, "cell " + c + " sits over the head of a character standing below it" );
+			}
+		}
+	}
+
+	@Test
+	void theGateFrontsFootRowDrawsUnderTheCharactersInTheProps() {
+		int[] props = HallTiles.props();
+
+		for (int lair = 0; lair < 6; lair++) {
+			int gate = HallLayout.gateCell( lair );
+			for (int col = 0; col < 3; col++) {
+				assertEquals( HallTiles.GATE + lair * 9 + 6 + col, props[gate - W - 1 + col], "gate " + lair + " foot " + col );
+			}
+		}
 	}
 
 	@Test

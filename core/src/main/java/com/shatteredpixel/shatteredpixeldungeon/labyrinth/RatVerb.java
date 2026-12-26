@@ -127,7 +127,6 @@ public class RatVerb {
 		}
 		if (!Labyrinth.essences.pool().trySpend( cost )) return;
 		ActiveContext.openArmed( EssenceActive.SWAP );
-		RiderVerb.touch( hero, enemy, EssenceActive.SWAP );
 		int oldPos = hero.pos;
 		int newPos = enemy.pos;
 		//the characters are never on one cell when occupyCell runs, so park the enemy on the hero's old cell first

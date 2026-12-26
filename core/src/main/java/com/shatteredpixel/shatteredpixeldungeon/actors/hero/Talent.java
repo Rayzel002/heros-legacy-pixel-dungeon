@@ -1083,6 +1083,8 @@ public enum Talent {
 
 		//tier 3
 		switch (cls){
+			case RAM_TIMING: case BARBARIAN_HIDE: //Labyrinth: no tier 3 talents yet
+				break;
 			case BERSERKER: default:
 				Collections.addAll(tierTalents, ENDLESS_RAGE, DEATHLESS_FURY, ENRAGED_CATALYST);
 				break;

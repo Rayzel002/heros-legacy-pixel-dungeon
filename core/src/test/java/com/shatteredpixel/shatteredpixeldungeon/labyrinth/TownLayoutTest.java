@@ -179,7 +179,7 @@ class TownLayoutTest {
 		boolean[] seen = flood( tiles );
 		int[] cells = {
 				TownLayout.traderCell(), TownLayout.smithCell(),
-				TownLayout.clerkCell(), TownLayout.spawnCell(), TownLayout.mentorCell() };
+				TownLayout.clerkCell(), TownLayout.spawnCell(), TownLayout.mentorCell(), TownLayout.priestCell() };
 
 		Set<Integer> distinct = new HashSet<>();
 		for (int c : cells) {
@@ -187,7 +187,7 @@ class TownLayoutTest {
 			assertTrue( walkable( tiles[c] ), "not walkable " + c );
 			assertTrue( seen[c], "not reachable " + c );
 		}
-		assertEquals( 5, distinct.size() );
+		assertEquals( 6, distinct.size() );
 		assertNotEquals( TownLayout.gateCell(), TownLayout.spawnCell() );
 	}
 
@@ -202,10 +202,15 @@ class TownLayoutTest {
 	void eachNpcStandsInFrontOfASolidBuildingCell() {
 		int[] tiles = TownLayout.tiles();
 		int w = TownLayout.WIDTH;
-		int[] npcs = { TownLayout.traderCell(), TownLayout.smithCell(), TownLayout.clerkCell() };
+		int[] npcs = { TownLayout.traderCell(), TownLayout.smithCell(), TownLayout.clerkCell(), TownLayout.priestCell() };
 		for (int c : npcs) {
 			assertEquals( Terrain.CUSTOM_DECO, tiles[c - w], "no door north of npc at " + c );
 		}
+	}
+
+	@Test
+	void priestStandsOnTheChurchDoorstep() {
+		assertEquals( 13 * TownLayout.WIDTH + 32, TownLayout.priestCell() );
 	}
 
 	@Test
@@ -241,7 +246,7 @@ class TownLayoutTest {
 	void everyWalkableCellStaysReachableWhenTheNpcCellsAreBlocked() {
 		int[] tiles = TownLayout.tiles();
 		int w = TownLayout.WIDTH;
-		Set<Integer> blocked = Set.of( TownLayout.traderCell(), TownLayout.smithCell(), TownLayout.clerkCell(), TownLayout.mentorCell() );
+		Set<Integer> blocked = Set.of( TownLayout.traderCell(), TownLayout.smithCell(), TownLayout.clerkCell(), TownLayout.mentorCell(), TownLayout.priestCell() );
 		boolean[] seen = new boolean[tiles.length];
 		ArrayDeque<Integer> queue = new ArrayDeque<>();
 		queue.add( TownLayout.gateCell() );

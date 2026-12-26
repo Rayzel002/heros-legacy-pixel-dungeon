@@ -48,10 +48,8 @@ public class BoneRules {
 		return lastChainTurn != now;
 	}
 
-	//Stacks a death counts: bone on the body plus pending bonus plus the CUNNING bonus. Nothing without
-	//a bone or a pending bonus (CUNNING only adds to a burst that already happens).
-	public static int stacks( int bone, int pending, int cunning ) {
-		int base = Math.max( 0, bone ) + Math.max( 0, pending );
-		return base <= 0 ? 0 : base + Math.max( 0, cunning );
+	//Stacks a death counts: bone on the body plus the pending bonus.
+	public static int stacks( int bone, int pending ) {
+		return Math.max( 0, bone ) + Math.max( 0, pending );
 	}
 }

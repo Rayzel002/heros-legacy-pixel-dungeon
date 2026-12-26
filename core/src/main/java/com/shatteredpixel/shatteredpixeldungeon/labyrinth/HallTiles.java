@@ -158,16 +158,23 @@ public class HallTiles {
 			for (int col = 0; col < 3; col++) frames[cell( STAIR_X + col, STAIR_Y + row )] = STAIR + row * 3 + col;
 		}
 		for (int col = 0; col < 5; col++) frames[cell( ALTAR_X + col, ALTAR_Y + 1 )] = ALTAR + 5 + col;
+		int[] feet = gateFronts( 2, 3 );
+		for (int c = 0; c < frames.length; c++) if (feet[c] >= 0) frames[c] = feet[c];
 		return frames;
 	}
 
 	//The six gate fronts, each a 3x3 block above its gate.
 	static int[] gateFronts() {
+		return gateFronts( 0, 3 );
+	}
+
+	//The rows [from, to) of every gate front (row 2 is the foot: the arch over the doorway).
+	private static int[] gateFronts( int from, int to ) {
 		int[] frames = blank();
 		for (int lair = 0; lair < SanctuaryRules.LAIRS; lair++) {
 			int gx = HallLayout.gateCell( lair ) % W;
 			int gy = HallLayout.gateCell( lair ) / W;
-			for (int row = 0; row < 3; row++) {
+			for (int row = from; row < to; row++) {
 				for (int col = 0; col < 3; col++) frames[cell( gx - 1 + col, gy - 3 + row )] = GATE + lair * 9 + row * 3 + col;
 			}
 		}
@@ -189,10 +196,11 @@ public class HallTiles {
 		return frames;
 	}
 
-	//The gate fronts with the statue, brazier and candle tops over them. Fog of war blacks out the inner rock
-	//cells the fronts sit on, and customWalls draws under the fog, so HallPanels draws this layer over it.
+	//The gate fronts' two upper rows with the statue, brazier and candle tops over them. Fog of war blacks out the
+	//inner rock cells these sit on, and customWalls draws under the fog, so HallPanels draws this layer over it. The
+	//foot row is left out: a character on the gate cell has its head in that row, so it goes in props (under them).
 	static int[] overFog( byte[] variance ) {
-		int[] frames = gateFronts();
+		int[] frames = gateFronts( 0, 2 );
 		int[] tops = over( variance );
 		for (int c = 0; c < frames.length; c++) if (tops[c] >= 0) frames[c] = tops[c];
 		return frames;

@@ -44,7 +44,7 @@ class RoofSnowRulesTest {
 	@Test
 	void theRoofCellsFollowTheHouseRows() {
 		//houses: x0, width, top row, chimney column (art/town/make_town1.py building() calls)
-		int[][] houses = { {4,7,8,1}, {28,8,8,6}, {2,6,18,4}, {9,6,18,4}, {24,8,18,2}, {33,5,18,3} };
+		int[][] houses = { {4,7,8,1}, {29,7,8,-1}, {2,6,18,4}, {9,6,18,4}, {24,8,18,2}, {33,5,18,3} };
 		Set<String> expect = new HashSet<>();
 		for (int[] h : houses) {
 			for (int i = 1; i < h[1] - 1; i++) {

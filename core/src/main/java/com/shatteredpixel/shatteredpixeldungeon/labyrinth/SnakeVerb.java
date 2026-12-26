@@ -65,8 +65,9 @@ public class SnakeVerb {
 			GLog.w( Messages.get( SnakeVerb.class, "no_line" ) );
 			return;
 		}
-		int[] full = MomentumVerb.line( hero.pos, cell, MomentumRules.MAX );
-		int tiles = StrikeRules.tiles( MomentumVerb.forwardCount( hero, MomentumVerb.firstStep( hero, full ) ) );
+		int reach = WarriorVerb.extraReach( hero, MomentumRules.MAX );
+		int[] full = MomentumVerb.line( hero.pos, cell, MomentumRules.MAX + reach );
+		int tiles = StrikeRules.tiles( Momentum.toward( hero, cell ) ) + reach;
 		final int[] cells = java.util.Arrays.copyOf( full, Math.min( full.length, tiles + 1 ) );
 		final MomentumRules.ChargePlan plan = MomentumRules.planCharge( MomentumVerb.kinds( hero, cells ), tiles );
 		if (!StrikeRules.bites( plan )) {
@@ -90,7 +91,6 @@ public class SnakeVerb {
 				}
 				if (victim != null && victim.isAlive() && Dungeon.level.adjacent( hero.pos, victim.pos )) {
 					AttackIndicator.target( victim );
-					RiderVerb.touch( hero, victim, EssenceActive.STRIKE );
 					if (brands > 0) BrandVerb.brand( victim, BrandFamily.SNAKE, brands );
 					MomentumVerb.chargeAttack( hero, victim, 0f );
 				}

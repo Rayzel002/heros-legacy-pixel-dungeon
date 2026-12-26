@@ -162,44 +162,6 @@ class StartStateTest {
 	}
 
 	@Test
-	void aLairPaysExperienceUntilItIsPaid() {
-		StartState state = new StartState();
-
-		assertEquals( 10, state.expFor( 2, 10 ) );
-		state.recordExpEarned( 2 );
-		assertEquals( 10, state.expFor( 2, 10 ) );
-	}
-
-	@Test
-	void resetMakesEarnedLairsPaidAndKeepsThemPaid() {
-		StartState state = new StartState();
-		state.recordExpEarned( 2 );
-
-		state.resetSanctuary();
-
-		assertEquals( 0, state.expFor( 2, 10 ) );
-		assertEquals( 10, state.expFor( 3, 10 ) );
-		state.resetSanctuary();
-		assertEquals( 0, state.expFor( 2, 10 ) );
-	}
-
-	@Test
-	void paidLairsSurviveABundleAndAnOldSaveHasNone() {
-		StartState state = new StartState();
-		state.recordExpEarned( 4 );
-		state.resetSanctuary();
-		state.recordExpEarned( 1 );
-		Bundle bundle = new Bundle();
-		bundle.put( StartState.KEY, state );
-
-		StartState loaded = StartState.load( bundle, false );
-
-		assertEquals( 0, loaded.expFor( 4, 10 ) );
-		assertEquals( 10, loaded.expFor( 1, 10 ) );
-		assertEquals( 10, StartState.load( new Bundle(), false ).expFor( 4, 10 ) );
-	}
-
-	@Test
 	void sacredLairAndKitGrantedSurviveABundleAndStartAtNoneAndFalse() {
 		StartState fresh = new StartState();
 		assertEquals( -1, fresh.sacredLair );
@@ -231,6 +193,24 @@ class StartStateTest {
 
 		assertEquals( -1, loaded.sacredLair );
 		assertFalse( loaded.kitGranted );
+	}
+
+	@Test
+	void theTomeFlagSurvivesABundleAndAResetAndAnOldBundleHasNone() {
+		StartState state = new StartState();
+		assertFalse( state.tomeGiven );
+		state.tomeGiven = true;
+		state.resetSanctuary();
+		assertTrue( state.tomeGiven, "a reset must not give the Tome twice" );
+		Bundle parent = new Bundle();
+		parent.put( StartState.KEY, state );
+		assertTrue( StartState.load( parent, false ).tomeGiven );
+		Bundle bundle = new Bundle();
+		state.storeInBundle( bundle );
+		bundle.remove( "tome_given" );
+		Bundle old = new Bundle();
+		old.put( StartState.KEY, bundle );
+		assertFalse( StartState.load( old, false ).tomeGiven );
 	}
 
 	@Test
@@ -310,5 +290,96 @@ class StartStateTest {
 		Bundle parent = new Bundle();
 		parent.put( StartState.KEY, bundle );
 		return StartState.load( parent, false );
+	}
+
+	@Test
+	void theSaintBeingFreedSurvivesABundleAndAResetFreesNobody() {
+		StartState state = new StartState();
+		assertFalse( state.saintFreed );
+		state.saintFreed = true;
+		Bundle bundle = new Bundle();
+		bundle.put( StartState.KEY, state );
+
+		assertTrue( StartState.load( bundle, false ).saintFreed );
+		assertFalse( StartState.load( new Bundle(), false ).saintFreed );
+
+		state.resetSanctuary();
+		assertFalse( state.saintFreed );
+	}
+
+	@Test
+	void saintFreedOnceAndCudgelGivenSurviveABundle() {
+		StartState state = new StartState();
+		assertFalse( state.saintFreedOnce );
+		assertFalse( state.cudgelGiven );
+		state.saintFreedOnce = true;
+		state.cudgelGiven = true;
+		Bundle bundle = new Bundle();
+		bundle.put( StartState.KEY, state );
+
+		StartState loaded = StartState.load( bundle, false );
+		assertTrue( loaded.saintFreedOnce );
+		assertTrue( loaded.cudgelGiven );
+	}
+
+	@Test
+	void aSanctuaryResetKeepsSaintFreedOnceAndCudgelGiven() {
+		StartState state = new StartState();
+		state.saintFreedOnce = true;
+		state.cudgelGiven = true;
+		state.saintFreed = true;
+
+		state.resetSanctuary();
+
+		assertFalse( state.saintFreed );
+		assertTrue( state.saintFreedOnce );
+		assertTrue( state.cudgelGiven );
+	}
+
+	@Test
+	void anOldSaveThatFreedTheSaintCountsAsFreedOnce() {
+		Bundle old = new Bundle();
+		StartState state = new StartState();
+		state.saintFreed = true;
+		old.put( StartState.KEY, state );
+		old.getBundle( StartState.KEY ).remove( "saint_freed_once" );
+
+		assertTrue( StartState.load( old, false ).saintFreedOnce );
+	}
+
+	@Test
+	void theBladeOutcomeSurvivesABundleAndAnOldSaveHasNone() {
+		StartState state = new StartState();
+		assertEquals( BladeBreakRules.NONE, state.bladeOutcome );
+		state.bladeOutcome = BladeBreakRules.BROKE;
+		Bundle bundle = new Bundle();
+		bundle.put( StartState.KEY, state );
+
+		assertEquals( BladeBreakRules.BROKE, StartState.load( bundle, false ).bladeOutcome );
+		assertEquals( BladeBreakRules.NONE, StartState.load( new Bundle(), false ).bladeOutcome );
+		state.resetSanctuary();
+		assertEquals( BladeBreakRules.BROKE, state.bladeOutcome );
+	}
+
+	@Test
+	void anOldSaveHasNeitherFlag() {
+		StartState loaded = StartState.load( new Bundle(), false );
+		assertFalse( loaded.saintFreedOnce );
+		assertFalse( loaded.cudgelGiven );
+	}
+
+	@Test
+	void grantLevelSurvivesBundle() {
+		StartState state = new StartState();
+		assertEquals( 0, state.classGrantLevel, "no grant yet means no offset" );
+		state.classGrantLevel = 6;
+		Bundle bundle = new Bundle();
+		bundle.put( StartState.KEY, state );
+
+		assertEquals( 6, StartState.load( bundle, true ).classGrantLevel );
+		assertEquals( 0, StartState.load( new Bundle(), true ).classGrantLevel, "an old save has no offset" );
+
+		state.resetSanctuary();
+		assertEquals( 6, state.classGrantLevel, "a Sanctuary reset keeps the class and its level" );
 	}
 }

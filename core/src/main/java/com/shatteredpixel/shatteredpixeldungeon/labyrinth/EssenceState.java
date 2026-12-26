@@ -39,7 +39,6 @@ public class EssenceState implements Bundlable {
 	public enum Result { ABSORBED, DUPLICATE, NEEDS_REPLACE }
 
 	private static final String EQUIPPED = "equipped";
-	private static final String EQUIPPED_CORE = "equipped_core";
 	private static final String KILLED = "killed";
 	private static final String FUSIONS = "fusions";
 	private static final String CLOCK = "clock";
@@ -90,13 +89,12 @@ public class EssenceState implements Bundlable {
 		return false;
 	}
 
-	//True when an equipped essence has a passive or active that reads momentum, or a SWIFT rider grants it.
+	//True when an equipped essence has a passive or active that reads momentum.
 	public boolean usesMomentum() {
 		java.util.List<EssencePassive> passives = new java.util.ArrayList<>();
 		java.util.List<EssenceActive> actives = new java.util.ArrayList<>();
 		for (EssenceSlot slot : slots) {
 			if (slot == null) continue;
-			if (CoreRider.of( slot ) == CoreRider.SWIFT) return true;
 			passives.add( slot.type().passive() );
 			actives.addAll( slot.type().actives() );
 		}
@@ -116,6 +114,20 @@ public class EssenceState implements Bundlable {
 			if (slots[i] != null) total = total.plus( effectiveStats( i ) );
 		}
 		return total;
+	}
+
+	//Where a new essence would go, in the order a pickup tries: a copy is refused, an empty core slot takes it as the
+	//core, then a free open slot, then it needs a slot that is not open yet or a replacement.
+	public enum Fit { BECOMES_CORE, FREE_SLOT, REPLACE, LOCKED, DUPLICATE }
+
+	public Fit fit( EssenceType type, int openSlots ) {
+		if (has( type )) return Fit.DUPLICATE;
+		if (slots[0] == null) return Fit.BECOMES_CORE;
+		int limit = Math.min( openSlots, slots.length );
+		for (int i = 1; i < limit; i++) {
+			if (slots[i] == null) return Fit.FREE_SLOT;
+		}
+		return openSlots < 2 ? Fit.LOCKED : Fit.REPLACE;
 	}
 
 	//The family of the core in slot 0, or null when the core slot is empty.
@@ -154,8 +166,7 @@ public class EssenceState implements Bundlable {
 	}
 
 	private void place( int index, EssenceType type ) {
-		EssenceType core = index == 0 || slots[0] == null ? null : slots[0].type();
-		slots[index] = new EssenceSlot( type, core );
+		slots[index] = new EssenceSlot( type );
 	}
 
 	//True the first time this source is marked, false after.
@@ -180,13 +191,10 @@ public class EssenceState implements Bundlable {
 	public void storeInBundle( Bundle bundle ) {
 		int size = slots.length;
 		String[] ids = new String[size];
-		String[] cores = new String[size];
 		for (int i = 0; i < size; i++) {
 			ids[i] = slots[i] == null ? NONE : slots[i].type().id();
-			cores[i] = slots[i] == null || slots[i].coreAtAbsorb() == null ? NONE : slots[i].coreAtAbsorb().id();
 		}
 		bundle.put( EQUIPPED, ids );
-		bundle.put( EQUIPPED_CORE, cores );
 		String[] killedKeys = new String[killed.size()];
 		int n = 0;
 		for (EssenceSource source : killed) {
@@ -221,12 +229,10 @@ public class EssenceState implements Bundlable {
 	private void restoreSlots( Bundle bundle ) {
 		if (!bundle.contains( EQUIPPED )) return;
 		String[] ids = bundle.getStringArray( EQUIPPED );
-		String[] cores = bundle.contains( EQUIPPED_CORE ) ? bundle.getStringArray( EQUIPPED_CORE ) : new String[0];
 		for (int i = 0; i < Math.min( ids.length, slots.length ); i++) {
 			EssenceType type = EssenceType.fromId( ids[i] );
 			if (type == null) continue;
-			EssenceType core = i < cores.length ? EssenceType.fromId( cores[i] ) : null;
-			slots[i] = new EssenceSlot( type, core );
+			slots[i] = new EssenceSlot( type );
 		}
 	}
 }

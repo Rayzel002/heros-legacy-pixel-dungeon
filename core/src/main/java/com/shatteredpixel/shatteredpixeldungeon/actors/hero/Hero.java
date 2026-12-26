@@ -400,6 +400,7 @@ public class Hero extends Char {
 	}
 
 	public int talentPointsAvailable(int tier){
+		int lvl = Labyrinth.talentLevel(this); //Labyrinth: talents count levels since the class
 		if (lvl < (Talent.tierLevelThresholds[tier] - 1)
 			|| (tier == 3 && subClass == HeroSubClass.NONE)
 			|| (tier == 4 && armorAbility == null)) {
@@ -412,6 +413,7 @@ public class Hero extends Char {
 	}
 
 	public int bonusTalentPoints(int tier){
+		int lvl = Labyrinth.talentLevel(this); //Labyrinth: talents count levels since the class
 		if (lvl < (Talent.tierLevelThresholds[tier]-1)
 				|| (tier == 3 && subClass == HeroSubClass.NONE)
 				|| (tier == 4 && armorAbility == null)) {
@@ -1659,7 +1661,7 @@ public class Hero extends Char {
 			return;
 		}
 
-		dmg = com.shatteredpixel.shatteredpixeldungeon.labyrinth.Labyrinth.trapHitOnHero( dmg, src ); //Labyrinth hook
+		dmg = com.shatteredpixel.shatteredpixeldungeon.labyrinth.Labyrinth.heroDamaged( dmg, src ); //Labyrinth hook
 
 		//regular damage interrupt, triggers on any damage except specific mild DOT effects
 		// unless the player recently hit 'continue moving', in which case this is ignored
@@ -2131,7 +2133,7 @@ public class Hero extends Char {
 				GLog.p( Messages.get(this, "new_level") );
 				sprite.showStatus( CharSprite.POSITIVE, Messages.get(Hero.class, "level_up") );
 				Sample.INSTANCE.play( Assets.Sounds.LEVELUP );
-				if (lvl < Talent.tierLevelThresholds[Talent.MAX_TALENT_TIERS+1]){
+				if (lvl < Talent.tierLevelThresholds[Talent.MAX_TALENT_TIERS+1] && Labyrinth.talentsOpen()){ //Labyrinth: no talents while classless
 					GLog.newLine();
 					GLog.p( Messages.get(this, "new_talent") );
 					StatusPane.talentBlink = 10f;

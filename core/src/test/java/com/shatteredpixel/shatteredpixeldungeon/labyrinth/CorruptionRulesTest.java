@@ -23,6 +23,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -31,111 +32,116 @@ import org.junit.jupiter.api.Test;
 
 class CorruptionRulesTest {
 
-	private static boolean[] covered( int step, int deepest ) {
-		boolean[] out = new boolean[deepest + 2];
-		for (int depth = 0; depth <= deepest + 1; depth++) {
-			out[depth] = CorruptionRules.isCovered( depth, 0, step, deepest );
+	private static boolean covered( int depth, int step ) {
+		return CorruptionRules.isCovered( depth, 0, step );
+	}
+
+	//The regions (0 sewers .. 4 halls) a step covers, as a string like "34".
+	private static String regions( int step ) {
+		StringBuilder out = new StringBuilder();
+		for (int region = 0; region <= CorruptionRules.LAST_REGION; region++) {
+			if (covered( region * 5 + 1, step )) out.append( region );
 		}
-		return out;
-	}
-
-	private static void assertCovers( int step, int deepest, int from, int to ) {
-		boolean[] c = covered( step, deepest );
-		for (int depth = 0; depth < c.length; depth++) {
-			assertEquals( depth >= from && depth <= to, c[depth], "step " + step + " depth " + depth );
-		}
+		return out.toString();
 	}
 
 	@Test
-	void theFrontClimbsFromTheDeepestFloorOverFourDeaths() {
-		assertCovers( 1, 4, 4, 4 );
-		assertCovers( 2, 4, 3, 4 );
-		assertCovers( 3, 4, 2, 4 );
-		assertCovers( 4, 4, 1, 4 );
+	void theFrontClimbsRegionByRegionFromTheHalls() {
+		assertEquals( "", regions( 0 ) );
+		assertEquals( "4", regions( 1 ) );
+		assertEquals( "34", regions( 2 ) );
+		assertEquals( "234", regions( 3 ) );
+		assertEquals( "1234", regions( 4 ) );
+		assertEquals( "01234", regions( 5 ) );
+		assertEquals( "01234", regions( 6 ) );
 	}
 
 	@Test
-	void nothingIsCoveredAtStepZero() {
-		assertCovers( 0, 4, 99, 99 );
-		assertEquals( 0, CorruptionRules.coveredCount( 0, 9 ) );
-		assertEquals( 0, CorruptionRules.coveredCount( -3, 9 ) );
-	}
-
-	@Test
-	void whenTheTownFallsEveryFloorIsCovered() {
-		assertCovers( 5, 4, 1, 4 );
-		assertEquals( 9, CorruptionRules.coveredCount( 5, 9 ) );
-		assertEquals( 9, CorruptionRules.coveredCount( 7, 9 ) );
-	}
-
-	@Test
-	void theTownItselfIsNeverACoveredFloor() {
-		assertFalse( CorruptionRules.isCovered( 0, 0, 5, 4 ) );
-	}
-
-	@Test
-	void aOneFloorDungeonIsCoveredFromTheFirstDeath() {
-		assertCovers( 1, 1, 1, 1 );
-		assertCovers( 4, 1, 1, 1 );
-	}
-
-	@Test
-	void noDeepestFloorMeansNothingToCover() {
-		assertEquals( 0, CorruptionRules.coveredCount( 3, 0 ) );
-		assertEquals( 0, CorruptionRules.coveredCount( 5, 0 ) );
-		assertFalse( CorruptionRules.isCovered( 1, 0, 3, 0 ) );
-	}
-
-	@Test
-	void branchFloorsAreNeverCovered() {
-		assertTrue( CorruptionRules.isCovered( 3, 0, 5, 4 ) );
-		assertFalse( CorruptionRules.isCovered( 3, 1, 5, 4 ) );
-		assertFalse( CorruptionRules.isCovered( 3, 2, 5, 4 ) );
-		assertFalse( CorruptionRules.isCovered( 3, 7, 5, 4 ) );
-	}
-
-	@Test
-	void aDeeperDeepestFloorStretchesTheFrontProportionally() {
-		assertCovers( 2, 9, 6, 9 );
-		assertEquals( 4, CorruptionRules.coveredCount( 2, 9 ) );
-		assertCovers( 2, 10, 7, 10 );
-	}
-
-	@Test
-	void everyStepCoversAtLeastOneFloorAndNeverShrinks() {
-		for (int deepest = 1; deepest <= 30; deepest++) {
-			int last = 0;
-			for (int step = 1; step <= CorruptionRules.STEPS; step++) {
-				int count = CorruptionRules.coveredCount( step, deepest );
-				assertTrue( count >= 1 && count <= deepest, "step " + step + " deepest " + deepest );
-				assertTrue( count >= last );
-				last = count;
+	void everyFloorOfARegionIsCoveredTogether() {
+		for (int step = 0; step <= CorruptionRules.STEPS; step++) {
+			for (int region = 0; region <= CorruptionRules.LAST_REGION; region++) {
+				boolean first = covered( region * 5 + 1, step );
+				for (int i = 2; i <= 5; i++) {
+					assertEquals( first, covered( region * 5 + i, step ), "step " + step + " region " + region );
+				}
 			}
-			assertEquals( deepest, CorruptionRules.coveredCount( CorruptionRules.STEPS, deepest ) );
 		}
+	}
+
+	@Test
+	void regionEdgesFallOnTheRightSide() {
+		assertFalse( covered( 5, 1 ) );
+		assertTrue( covered( 5, 5 ) );
+		assertFalse( covered( 6, 3 ) );
+		assertTrue( covered( 6, 4 ) );
+		assertFalse( covered( 20, 1 ) );
+		assertTrue( covered( 21, 1 ) );
+		assertTrue( covered( 25, 1 ) );
+		assertTrue( covered( 26, 1 ) );
+		assertTrue( covered( 20, 2 ) );
+	}
+
+	@Test
+	void floorsBelowTheHallsCountAsTheHalls() {
+		assertTrue( covered( 30, 1 ) );
+		assertTrue( covered( 99, 1 ) );
+		assertFalse( covered( 99, 0 ) );
+	}
+
+	@Test
+	void theTownAndBranchFloorsAreNeverCovered() {
+		assertFalse( CorruptionRules.isCovered( 0, 0, 6 ) );
+		assertFalse( CorruptionRules.isCovered( -1, 0, 6 ) );
+		assertTrue( CorruptionRules.isCovered( 22, 0, 1 ) );
+		assertFalse( CorruptionRules.isCovered( 22, 1, 6 ) );
+		assertFalse( CorruptionRules.isCovered( 22, 2, 6 ) );
+		assertFalse( CorruptionRules.isCovered( 22, 7, 6 ) );
+	}
+
+	@Test
+	void theTrackIsSixDeathsAndFiveRegions() {
+		assertEquals( 6, CorruptionRules.STEPS );
+		assertEquals( 4, CorruptionRules.LAST_REGION );
+	}
+
+	@Test
+	void theFrontRegionIsTheShallowestCovered() {
+		assertEquals( -1, CorruptionRules.frontRegion( 0 ) );
+		assertEquals( 4, CorruptionRules.frontRegion( 1 ) );
+		assertEquals( 1, CorruptionRules.frontRegion( 4 ) );
+		assertEquals( 0, CorruptionRules.frontRegion( 5 ) );
+		assertEquals( 0, CorruptionRules.frontRegion( 6 ) );
+	}
+
+	@Test
+	void theNextRegionAtRiskIsOneAboveTheFrontAndThenTheTown() {
+		assertEquals( 3, CorruptionRules.nextRegion( 1 ) );
+		assertEquals( 0, CorruptionRules.nextRegion( 4 ) );
+		assertEquals( -1, CorruptionRules.nextRegion( 5 ) );
+		assertEquals( -1, CorruptionRules.nextRegion( 6 ) );
 	}
 
 	@Test
 	void aDeathAddsOneStepAndStopsAtTheTrackEnd() {
 		assertEquals( 1, CorruptionRules.afterDeath( 0 ) );
-		assertEquals( 5, CorruptionRules.afterDeath( 4 ) );
-		assertEquals( 5, CorruptionRules.afterDeath( 5 ) );
+		assertEquals( 6, CorruptionRules.afterDeath( 5 ) );
+		assertEquals( 6, CorruptionRules.afterDeath( 6 ) );
 	}
 
 	@Test
 	void aCorruptedBossKillPushesBackOneStepAndStopsAtZero() {
 		assertEquals( 2, CorruptionRules.afterCorruptedBossKill( 3 ) );
-		assertEquals( 4, CorruptionRules.afterCorruptedBossKill( 5 ) );
+		assertEquals( 5, CorruptionRules.afterCorruptedBossKill( 6 ) );
 		assertEquals( 0, CorruptionRules.afterCorruptedBossKill( 0 ) );
 	}
 
 	@Test
 	void theTownFallsAtTheLastStep() {
-		assertFalse( CorruptionRules.townFallen( 4 ) );
-		assertTrue( CorruptionRules.townFallen( 5 ) );
-		assertEquals( 5, CorruptionRules.deathsLeft( 0 ) );
-		assertEquals( 1, CorruptionRules.deathsLeft( 4 ) );
-		assertEquals( 0, CorruptionRules.deathsLeft( 5 ) );
+		assertFalse( CorruptionRules.townFallen( 5 ) );
+		assertTrue( CorruptionRules.townFallen( 6 ) );
+		assertEquals( 6, CorruptionRules.deathsLeft( 0 ) );
+		assertEquals( 1, CorruptionRules.deathsLeft( 5 ) );
+		assertEquals( 0, CorruptionRules.deathsLeft( 6 ) );
 		assertEquals( 0, CorruptionRules.deathsLeft( 9 ) );
 	}
 
@@ -150,10 +156,10 @@ class CorruptionRulesTest {
 
 	@Test
 	void aFallenTownEndsTheRunOnAnyCountedDeath() {
-		assertTrue( CorruptionRules.endsRun( 5, 0, 0 ) );
-		assertTrue( CorruptionRules.endsRun( 5, 4, 0 ) );
-		assertFalse( CorruptionRules.endsRun( 4, 4, 0 ) );
-		assertFalse( CorruptionRules.endsRun( 5, 0, SanctuaryRules.HUB_BRANCH ) );
+		assertTrue( CorruptionRules.endsRun( 6, 0, 0 ) );
+		assertTrue( CorruptionRules.endsRun( 6, 4, 0 ) );
+		assertFalse( CorruptionRules.endsRun( 5, 4, 0 ) );
+		assertFalse( CorruptionRules.endsRun( 6, 0, SanctuaryRules.HUB_BRANCH ) );
 	}
 
 	@Test
@@ -215,34 +221,21 @@ class CorruptionRulesTest {
 	}
 
 	@Test
-	void theFirstCoveredFloorMatchesTheCoverage() {
-		assertEquals( 4, CorruptionRules.firstCovered( 1, 4 ) );
-		assertEquals( 3, CorruptionRules.firstCovered( 2, 4 ) );
-		assertEquals( 1, CorruptionRules.firstCovered( 5, 4 ) );
-		for (int step = 1; step <= CorruptionRules.STEPS; step++) {
-			int first = CorruptionRules.firstCovered( step, 9 );
-			assertTrue( CorruptionRules.isCovered( first, 0, step, 9 ) );
-			assertFalse( CorruptionRules.isCovered( first - 1, 0, step, 9 ) );
-		}
+	void withNoCorruptionTheClerkKeepsHisUsualLine() {
+		assertArrayEquals( new String[]{ "line_vials" }, CorruptionRules.clerkLineKeys( true, false, 0 ) );
+		assertArrayEquals( new String[]{ "line" }, CorruptionRules.clerkLineKeys( false, false, 0 ) );
+		assertArrayEquals( new String[]{ "line_forge" }, CorruptionRules.clerkLineKeys( true, true, 0 ) );
 	}
 
 	@Test
-	void withNothingCoveredThereIsNoFirstFloor() {
-		assertEquals( 0, CorruptionRules.firstCovered( 0, 9 ) );
-		assertEquals( 0, CorruptionRules.firstCovered( 3, 0 ) );
+	void theCorruptionLineComesFirstAndAHintFollows() {
+		assertArrayEquals( new String[]{ "line_corruption", "line_vials" }, CorruptionRules.clerkLineKeys( true, false, 2 ) );
+		assertArrayEquals( new String[]{ "line_fallen", "line_forge" }, CorruptionRules.clerkLineKeys( false, true, 6 ) );
 	}
 
 	@Test
-	void aPendingUnlockHintIsSaidBeforeTheCorruptionLine() {
-		assertEquals( "line_vials", CorruptionRules.clerkLineKey( true, false, 3 ) );
-		assertEquals( "line_forge", CorruptionRules.clerkLineKey( false, true, 5 ) );
-		assertEquals( "line_forge", CorruptionRules.clerkLineKey( true, true, 1 ) );
-	}
-
-	@Test
-	void withNoHintTheClerkTalksOfTheCorruption() {
-		assertEquals( "line_corruption", CorruptionRules.clerkLineKey( false, false, 2 ) );
-		assertEquals( "line_fallen", CorruptionRules.clerkLineKey( false, false, 5 ) );
-		assertEquals( "line", CorruptionRules.clerkLineKey( false, false, 0 ) );
+	void withNoHintTheClerkSpeaksOnlyOfTheCorruption() {
+		assertArrayEquals( new String[]{ "line_corruption" }, CorruptionRules.clerkLineKeys( false, false, 2 ) );
+		assertArrayEquals( new String[]{ "line_fallen" }, CorruptionRules.clerkLineKeys( false, false, 6 ) );
 	}
 }

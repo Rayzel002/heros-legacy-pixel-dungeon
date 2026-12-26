@@ -91,18 +91,27 @@ class ClassPathRulesTest {
 	}
 
 	@Test
-	void theGuildOffersTheWarriorOnlyAfterTheGooForAHornfatherCoreWithNoClass() {
-		assertEquals( "WARRIOR", ClassPathRules.offeredClass( false, true, 0 ) );
-		assertNull( ClassPathRules.offeredClass( false, false, 0 ) );
-		assertNull( ClassPathRules.offeredClass( true, true, 0 ) );
-		assertNull( ClassPathRules.offeredClass( false, true, -1 ) );
+	void inheritsWarriorFromHornfatherCore() {
+		assertEquals( "WARRIOR", ClassPathRules.inheritsClass( false, true, BeastKind.HORNFATHER.lair() ) );
 	}
 
 	@Test
-	void aBeastWhoseRoadIsNotBuiltOffersNothing() {
-		for (int lair = 1; lair < SanctuaryRules.LAIRS; lair++) {
-			assertNull( ClassPathRules.offeredClass( false, true, lair ) );
+	void noInheritBeforeSanctuaryDone() {
+		assertNull( ClassPathRules.inheritsClass( false, false, BeastKind.HORNFATHER.lair() ) );
+		assertNull( ClassPathRules.inheritsClass( false, true, -1 ), "no core yet" );
+	}
+
+	@Test
+	void noInheritWhenClassChosen() {
+		assertNull( ClassPathRules.inheritsClass( true, true, BeastKind.HORNFATHER.lair() ) );
+	}
+
+	@Test
+	void unbuiltRouteInheritsNothing() {
+		for (BeastKind kind : BeastKind.values()) {
+			if (kind != BeastKind.HORNFATHER) assertNull( ClassPathRules.inheritsClass( false, true, kind.lair() ), kind.name() );
 		}
+		assertNull( ClassPathRules.inheritsClass( false, true, SanctuaryRules.LAIRS ) );
 	}
 
 	@Test
@@ -110,5 +119,15 @@ class ClassPathRulesTest {
 		for (String route : ClassPathRules.BUILT_ROUTES) {
 			assertEquals( route, HeroClass.valueOf( route ).name() );
 		}
+	}
+
+	@Test
+	void theHolyTomeChestHoldsTheTomeOnlyForTheMotherAndBeforeTheKit() {
+		assertTrue( ClassPathRules.dropsTome( false, BeastKind.DROWNED_MOTHER.lair() ) );
+		assertFalse( ClassPathRules.dropsTome( true, BeastKind.DROWNED_MOTHER.lair() ) );
+		for (BeastKind kind : BeastKind.values()) {
+			if (kind != BeastKind.DROWNED_MOTHER) assertFalse( ClassPathRules.dropsTome( false, kind.lair() ) );
+		}
+		assertFalse( ClassPathRules.dropsTome( false, -1 ) );
 	}
 }

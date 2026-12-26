@@ -140,6 +140,8 @@ public class DebugMenu {
 			out.add( msg( "jump_" + DebugJump.labelKey( depth ), depth ) );
 		}
 		out.add( msg( "jump_hub" ) );
+		out.add( msg( "jump_lair1" ) );
+		out.add( msg( "jump_lair4" ) );
 		out.add( msg( "sanctuary_reset" ) );
 		return out.toArray( new String[0] );
 	}
@@ -151,10 +153,12 @@ public class DebugMenu {
 			final int depth = targets[i];
 			out[i] = () -> jumpTo( depth );
 		}
-		//the two Sanctuary entries come last
-		out = java.util.Arrays.copyOf( out, targets.length + 2 );
+		//the Sanctuary entries come last
+		out = java.util.Arrays.copyOf( out, targets.length + 4 );
 		out[targets.length] = DebugMenu::jumpToHub;
-		out[targets.length + 1] = DebugMenu::resetSanctuary;
+		out[targets.length + 1] = DebugMenu::jumpToMotherLair;
+		out[targets.length + 2] = () -> jumpToLair( DeerRules.LAIR );
+		out[targets.length + 3] = DebugMenu::resetSanctuary;
 		return out;
 	}
 
@@ -177,7 +181,11 @@ public class DebugMenu {
 		return new String[]{ msg( "level1" ), msg( "level5" ), msg( "heal" ), msg( "kill" ), msg( "reveal" ),
 				msg( "upgrade" ), msg( "strength" ), msg( "kit" ), msg( "essence" ), msg( "random_essence" ), msg( "remove_essence" ),
 				msg( "pool" ), msg( "pool_empty" ), msg( "clear_essences" ), msg( "cycle_tier" ), msg( "open_prison" ),
-				msg( "corruption_up" ), msg( "corruption_down" ) };
+				msg( "corruption_up" ), msg( "corruption_down" ), msg( "pool_cleanse" ), msg( "mother_wake" ),
+				msg( "mother_seal" ), msg( "set_level" ), msg( "tengu_mask" ), msg( "magic_caster" ),
+				msg( "magic_bolt" ), msg( "deer_retry" ), msg( "deer_gaze_freeze" ), msg( "deer_skip_octant" ),
+				msg( "deer_charge_all" ), msg( "give_flame" ), msg( "deer_spawn_fawn" ),
+				msg( "deer_mirror_here" ), msg( "deer_call_now" ) };
 	}
 
 	private static Runnable[] heroActions() {
@@ -199,7 +207,22 @@ public class DebugMenu {
 				DebugMenu::nextCycleTier,
 				DebugMenu::togglePrison,
 				() -> stepCorruption( 1 ),
-				() -> stepCorruption( -1 ) };
+				() -> stepCorruption( -1 ),
+				DrownedShrine::cleanseAll,
+				DrownedShrine::wakeMother,
+				DrownedShrine::breakSeal,
+				DebugWarrior::openLevelPage,
+				DebugWarrior::giveMask,
+				DebugWarrior::spawnCaster,
+				DebugWarrior::magicBolt,
+				DebugMenu::deerRetry,
+				DebugDeer::toggleFreeze,
+				DebugDeer::skipOctant,
+				DebugDeer::chargeAll,
+				DebugDeer::giveFlame,
+				DebugDeer::spawnFawn,
+				DebugDeer::mirrorHere,
+				DebugDeer::callNow };
 	}
 
 	//Same path as DiveDeath's trip home: RETURN mode, arriving on the entrance (pos -1) of dungeon floors.
@@ -225,6 +248,39 @@ public class DebugMenu {
 		InterlevelScene.returnPos = SanctuaryLayout.arrivalCell();
 		InterlevelScene.mode = InterlevelScene.Mode.RETURN;
 		Game.switchScene( InterlevelScene.class );
+	}
+
+	//Same trip, into the Drowned Mother's lair (lair 1), standing on its arrival cell.
+	private static void jumpToMotherLair() {
+		Hero hero = Dungeon.hero;
+		hero.interrupt();
+		Level.beforeTransition();
+		InterlevelScene.returnDepth = 0;
+		InterlevelScene.returnBranch = SanctuaryRules.branchOf( 1 );
+		InterlevelScene.returnPos = SanctuaryLayout.lairEntranceCell( 1 ) - SanctuaryLayout.lairWidth( 1 );
+		InterlevelScene.mode = InterlevelScene.Mode.RETURN;
+		Game.switchScene( InterlevelScene.class );
+	}
+
+	//Same trip, into any lair, standing on its arrival cell (the Sacred Deer's hall: the small south room).
+	private static void jumpToLair( int lair ) {
+		Hero hero = Dungeon.hero;
+		hero.interrupt();
+		Level.beforeTransition();
+		InterlevelScene.returnDepth = 0;
+		//forgetting a stale lair makes the jump build it fresh from the current layout (so the arrival cell is in range)
+		if (SanctuaryRules.lairJumpRebuilds( lair )) Dungeon.generatedLevels.remove( Integer.valueOf( 1000 * SanctuaryRules.branchOf( lair ) ) );
+		InterlevelScene.returnBranch = SanctuaryRules.branchOf( lair );
+		InterlevelScene.returnPos = SanctuaryRules.lairJumpArrival( lair );
+		InterlevelScene.mode = InterlevelScene.Mode.RETURN;
+		Game.switchScene( InterlevelScene.class );
+	}
+
+	//Starts the deer fight again: the Sanctuary is forgotten (the deer rebuilt at full health, the door locked) and the hero
+	//stands in the deer's hall. The reset runs first, so the jump loads a freshly built lair.
+	private static void deerRetry() {
+		Sanctuary.resetAll();
+		jumpToLair( DeerRules.LAIR );
 	}
 
 	//Forgets the Sanctuary (every lair open, beasts rebuilt) and walks to the town so nothing stale stays loaded.

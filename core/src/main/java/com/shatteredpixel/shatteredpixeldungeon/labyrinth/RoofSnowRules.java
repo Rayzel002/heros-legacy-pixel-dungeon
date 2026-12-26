@@ -38,7 +38,7 @@ final class RoofSnowRules {
 
 	//x of the left wall, width, top (north) row, chimney column offset
 	private static final int[][] HOUSES = {
-			{ 4, 7, 8, 1 }, { 28, 8, 8, 6 },
+			{ 4, 7, 8, 1 }, { 29, 7, 8, -1 },
 			{ 2, 6, 18, 4 }, { 9, 6, 18, 4 }, { 24, 8, 18, 2 }, { 33, 5, 18, 3 }
 	};
 

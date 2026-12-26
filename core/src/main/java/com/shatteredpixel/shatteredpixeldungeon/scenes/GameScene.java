@@ -1225,15 +1225,22 @@ public class GameScene extends PixelScene {
 	}
 
 	public static TargetedCell targetedCell(int pos, float delay){
-		if (scene != null) {
+		//Labyrinth hook: read the group once (it is made after the scene is set, and gone when the scene is destroyed)
+		GameScene current = scene;
+		Group group = current == null ? null : current.targetedCells;
+		if (group != null) {
 			TargetedCell cell;
-			synchronized (TargetedCell.cells) {
-				if (TargetedCell.cells.containsKey(pos)) {
-					cell = TargetedCell.cells.get(pos);
-					cell.reset(pos, Actor.now()+delay);
-				} else {
-					cell = (TargetedCell) scene.targetedCells.recycle(TargetedCell.class);
-					cell.reset(pos, Actor.now()+delay);
+			//Labyrinth hook: take the group's lock before the registry's, as the render thread does (Group.update, then TargetedCell.update);
+			//the old order (registry, then Group.recycle) deadlocked when an actor warned many cells every turn
+			synchronized (group) {
+				synchronized (TargetedCell.cells) {
+					if (TargetedCell.cells.containsKey(pos)) {
+						cell = TargetedCell.cells.get(pos);
+						cell.reset(pos, Actor.now()+delay);
+					} else {
+						cell = (TargetedCell) group.recycle(TargetedCell.class);
+						cell.reset(pos, Actor.now()+delay);
+					}
 				}
 			}
 			return cell;

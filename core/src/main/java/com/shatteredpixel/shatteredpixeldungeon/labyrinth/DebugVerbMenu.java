@@ -113,13 +113,19 @@ final class DebugVerbMenu {
 		mob.beckon( Dungeon.hero.pos );
 	}
 
+	//The Mother's room is no place for a lamprey: its water is hers alone.
+	private static boolean inHerRoom( int cell ) {
+		int lair = SanctuaryRules.lairOf( Dungeon.depth, Dungeon.branch );
+		return lair == 1 && SanctuaryLayout.inBeastRoom( lair, cell );
+	}
+
 	//The free water cell nearest the hero, or -1 when the floor has none.
 	private static int nearestWater() {
 		Level level = Dungeon.level;
 		int best = -1;
 		int bestDistance = Integer.MAX_VALUE;
 		for (int cell = 0; cell < level.length(); cell++) {
-			if (!level.water[cell] || !DebugMenu.isFree( cell )) continue;
+			if (!level.water[cell] || !DebugMenu.isFree( cell ) || inHerRoom( cell )) continue;
 			int distance = level.distance( Dungeon.hero.pos, cell );
 			if (distance < bestDistance) {
 				best = cell;

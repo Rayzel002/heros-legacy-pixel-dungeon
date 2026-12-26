@@ -40,8 +40,14 @@ public class EssenceBalance {
 
 	//The override when there is one, else the grade midpoints.
 	public static EssenceStats statsOf( EssenceType type, Map<EssenceType, EssenceStats> overrides ) {
+		if (!carriesStats( type )) return EssenceStats.ZERO;
 		EssenceStats override = overrides.get( type );
 		return override != null ? override : defaultStats( type );
+	}
+
+	//Only a beast's aspects carry stats; every other essence is its passive and active alone.
+	public static boolean carriesStats( EssenceType type ) {
+		return BeastKind.ofAspect( type ) != null;
 	}
 
 	public static EssenceStats defaultStats( EssenceType type ) {

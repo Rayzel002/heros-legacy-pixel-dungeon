@@ -197,8 +197,9 @@ public class Item implements Bundlable {
 		if (!heap.isEmpty()) {
 			heap.sprite.drop( cell );
 		}
+		com.shatteredpixel.shatteredpixeldungeon.labyrinth.LampreyCounters.thrownItem( this, heap.pos ); //Labyrinth hook
 	}
-	
+
 	//takes two items and merges them (if possible)
 	public Item merge( Item other ){
 		if (isSimilar( other )){

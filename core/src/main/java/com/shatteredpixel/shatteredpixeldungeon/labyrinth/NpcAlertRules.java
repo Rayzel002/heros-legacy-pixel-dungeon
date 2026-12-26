@@ -44,9 +44,4 @@ public class NpcAlertRules {
 	public static boolean mentor( int step, int toldStep ) {
 		return step > toldStep;
 	}
-
-	//the clerk calls when his talk offers the hero a class
-	public static boolean clerk( boolean offersClass ) {
-		return offersClass;
-	}
 }

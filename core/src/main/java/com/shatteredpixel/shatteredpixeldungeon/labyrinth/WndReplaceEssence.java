@@ -37,7 +37,9 @@ public class WndReplaceEssence extends WndOptions {
 	//@param pos the cell of the heap holding the essence (not always the hero's cell).
 	WndReplaceEssence( EssenceItem item, int openSlots, int pos ) {
 		super( Messages.get( WndReplaceEssence.class, "title" ),
-				Messages.get( WndReplaceEssence.class, "body", EssenceHooks.typeName( item.type() ), EssenceHooks.statLines( item.stats() ) ),
+				EssenceBalance.carriesStats( item.type() )
+						? Messages.get( WndReplaceEssence.class, "body", EssenceHooks.typeName( item.type() ), EssenceHooks.statLines( item.stats() ) )
+						: Messages.get( WndReplaceEssence.class, "body_tool", EssenceHooks.typeName( item.type() ) ),
 				labels( openSlots ) );
 		this.item = item;
 		this.pos = pos;
@@ -49,7 +51,8 @@ public class WndReplaceEssence extends WndOptions {
 		for (int i = 0; i < out.length; i++) {
 			EssenceSlot held = Labyrinth.essences.slot( i + 1 );
 			out[i] = Messages.get( WndReplaceEssence.class, "slot", i + 2,
-					held == null ? "-" : EssenceHooks.typeName( held.type() ) + " (" + EssenceHooks.statLines( held.stats() ) + ")" );
+					held == null ? "-" : EssenceHooks.typeName( held.type() )
+							+ ( held.stats().equals( EssenceStats.ZERO ) ? "" : " (" + EssenceHooks.statLines( held.stats() ) + ")" ) );
 		}
 		return out;
 	}

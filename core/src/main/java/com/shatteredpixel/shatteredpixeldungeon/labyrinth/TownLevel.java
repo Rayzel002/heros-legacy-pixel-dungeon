@@ -270,6 +270,7 @@ public class TownLevel extends Level {
 		place( new TownSmith(), TownLayout.smithCell() );
 		place( new GuildClerk(), TownLayout.clerkCell() );
 		place( new Mentor(), TownLayout.mentorCell() );
+		place( new TownPriest(), TownLayout.priestCell() );
 	}
 
 	private void place( TownNpc npc, int cell ) {
@@ -283,6 +284,7 @@ public class TownLevel extends Level {
 		restoreIfMissing( TownSmith.class, TownLayout.smithCell() );
 		restoreIfMissing( GuildClerk.class, TownLayout.clerkCell() );
 		restoreIfMissing( Mentor.class, TownLayout.mentorCell() );
+		restoreIfMissing( TownPriest.class, TownLayout.priestCell() );
 	}
 
 	private void restoreIfMissing( Class<? extends TownNpc> type, int cell ) {

@@ -20,31 +20,39 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>
  */
-
 package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
+import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
+import com.watabou.noosa.Image;
 
-//Asked by the guild clerk once the Goo is beaten: become the class of the core. The choice is forever; "Not yet"
-//keeps the offer for the next visit.
-public class WndClassOffer extends WndOptions {
+//Giant's Step: the next ranged essence active reaches one tile further. Spent by the next active, or gone after
+//a few turns. A flavour buff, so the game saves its time left. Saved by class name, so never rename it.
+public class GiantsStep extends FlavourBuff {
 
-	private final HeroClass cls;
-
-	public WndClassOffer( HeroClass cls ) {
-		super( HeroSprite.avatar( cls, 0 ), Messages.get( WndClassOffer.class, "title", cls.title() ),
-				Messages.get( WndClassOffer.class, "body", cls.title() ),
-				Messages.get( WndClassOffer.class, "accept", cls.title() ),
-				Messages.get( WndClassOffer.class, "decline" ) );
-		this.cls = cls;
+	{
+		type = buffType.POSITIVE;
+		announced = true;
 	}
 
 	@Override
-	protected void onSelect( int index ) {
-		if (index == 0) ClassGrant.become( Dungeon.hero, cls );
+	public int icon() {
+		return BuffIndicator.FURY;
+	}
+
+	@Override
+	public void tintIcon( Image icon ) {
+		icon.hardlight( 0.7f, 0.8f, 1f );
+	}
+
+	@Override
+	public float iconFadePercent() {
+		return Math.max( 0, ( WarriorBalance.GIANT_STEP_TURNS - visualcooldown() ) / WarriorBalance.GIANT_STEP_TURNS );
+	}
+
+	@Override
+	public String desc() {
+		return Messages.get( this, "desc", WarriorBalance.GIANT_STEP_TILES, dispTurns() );
 	}
 }

@@ -79,6 +79,8 @@ public class PotionOfPurity extends Potion {
 		}
 
 
+		com.shatteredpixel.shatteredpixeldungeon.labyrinth.LampreyCounters.thrownPurity( PathFinder.distance ); //Labyrinth hook
+
 		splash( cell );
 		if (Dungeon.level.heroFOV[cell]) {
 			Sample.INSTANCE.play(Assets.Sounds.SHATTER);

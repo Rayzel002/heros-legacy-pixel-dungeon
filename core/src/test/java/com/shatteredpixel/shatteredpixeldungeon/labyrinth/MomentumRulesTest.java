@@ -22,6 +22,7 @@
  */
 package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -37,34 +38,11 @@ class MomentumRulesTest {
 	private static final int S = MomentumRules.direction( 55, 65, W );
 
 	@Test
-	void storesPerStraightTile() {
-		int count = MomentumRules.advance( 0, MomentumRules.NO_DIR, E, true );
-		assertEquals( 1, count );
-		count = MomentumRules.advance( count, E, E, true );
-		assertEquals( 2, count );
-		count = MomentumRules.advance( count, E, E, true );
-		assertEquals( 3, count );
-	}
-
-	@Test
-	void capsAtFive() {
-		assertEquals( 5, MomentumRules.MAX );
-		assertEquals( 5, MomentumRules.advance( 4, E, E, true ) );
-		assertEquals( 5, MomentumRules.advance( 5, E, E, true ) );
-	}
-
-	@Test
-	void turnClearsThenTheNewLineStartsAtOne() {
-		assertEquals( 1, MomentumRules.advance( 4, E, N, true ) );
-		assertEquals( 1, MomentumRules.advance( 4, E, S, true ) );
-	}
-
-	@Test
 	void waitClears() {
 		//one step takes 1 turn: a gap of two turns means the hero stood still or did something else
 		assertEquals( 4, MomentumRules.valid( 4, 1f, 1f ) );
 		assertEquals( 0, MomentumRules.valid( 4, 2f, 1f ) );
-		assertEquals( 1, MomentumRules.advance( 4, E, E, MomentumRules.continuing( 2f, 1f ) ) );
+		assertEquals( 4, MomentumRules.stepQuarters( 16, MomentumRules.FULL_SHARE, 1, MomentumRules.continuing( 2f, 1f ) ) );
 	}
 
 	@Test
@@ -89,26 +67,137 @@ class MomentumRulesTest {
 		assertEquals( 0, MomentumRules.afterAttack( 0 ) );
 	}
 
+	//(hx, hy) as step vectors: N is up the screen, so y is -1.
 	@Test
-	void notWalkingClears() {
-		assertEquals( 0, MomentumRules.advance( 3, E, MomentumRules.NO_DIR, true ) );
+	void stepWithin45DegreesCountsFully() {
+		assertEquals( MomentumRules.FULL_SHARE, MomentumRules.share( 0, -1, 1, -1 ) );
+		assertEquals( MomentumRules.FULL_SHARE, MomentumRules.share( 0, -1, 0, -1 ) );
+		assertEquals( 8, MomentumRules.stepQuarters( 4, MomentumRules.share( 0, -1, 1, -1 ), 1, true ) );
 	}
 
 	@Test
-	void diagonalStraightCounts() {
-		//NE, NE, NE keeps the same direction vector
-		assertEquals( NE, MomentumRules.direction( 55, 46, W ) );
-		assertEquals( NE, MomentumRules.direction( 46, 37, W ) );
-		int count = MomentumRules.advance( 0, MomentumRules.NO_DIR, NE, true );
-		count = MomentumRules.advance( count, NE, MomentumRules.direction( 46, 37, W ), true );
-		count = MomentumRules.advance( count, NE, MomentumRules.direction( 37, 28, W ), true );
-		assertEquals( 3, count );
+	void sidewaysStepCountsHalf() {
+		assertEquals( MomentumRules.SIDE_SHARE, MomentumRules.share( 0, -1, 1, 0 ) );
+		assertEquals( 6, MomentumRules.stepQuarters( 4, MomentumRules.share( 0, -1, 1, 0 ), 1, true ) );
 	}
 
 	@Test
-	void diagonalThenOrthogonalIsATurn() {
-		assertEquals( 1, MomentumRules.advance( 3, NE, N, true ) );
-		assertEquals( 1, MomentumRules.advance( 3, NE, E, true ) );
+	void stepBehindKeepsAQuarter() {
+		int share = MomentumRules.share( 0, -1, 0, 1 );
+		assertEquals( MomentumRules.BACK_SHARE, share );
+		assertEquals( 4, MomentumRules.stepQuarters( 16, share, 1, true ) );
+	}
+
+	@Test
+	void diagonalBackIsBehind() {
+		assertEquals( MomentumRules.BACK_SHARE, MomentumRules.share( 0, -1, 1, 1 ) );
+	}
+
+	@Test
+	void emptyHeadingGivesFullShare() {
+		assertEquals( MomentumRules.FULL_SHARE, MomentumRules.share( 0, 0, 1, 0 ) );
+		assertEquals( MomentumRules.FULL_SHARE, MomentumRules.share( 0, -1, 0, 0 ) );
+	}
+
+	private static int run( int[][] steps ) {
+		int q = 0;
+		int[] prev = { 0, 0 };
+		int[] last = { 0, 0 };
+		boolean first = true;
+		for (int[] step : steps) {
+			int share = MomentumRules.stepShare( prev[0], prev[1], last[0], last[1], step[0], step[1] );
+			q = MomentumRules.stepQuarters( q, share, 1, !first );
+			prev = last;
+			last = step;
+			first = false;
+		}
+		return q;
+	}
+
+	@Test
+	void staircaseBuildsFully() {
+		int[] n = { 0, -1 };
+		int[] e = { 1, 0 };
+		assertEquals( 8, run( new int[][]{ n, e } ) );
+		assertEquals( 12, run( new int[][]{ n, e, n } ) );
+		assertEquals( 16, run( new int[][]{ n, e, n, e } ) );
+		assertEquals( 20, run( new int[][]{ n, e, n, e, n } ) );
+	}
+
+	@Test
+	void secondStepOfRunAt90CountsFully() {
+		assertEquals( MomentumRules.FULL_SHARE, MomentumRules.stepShare( 0, 0, 0, -1, 1, 0 ) );
+		assertEquals( MomentumRules.BACK_SHARE, MomentumRules.stepShare( 0, 0, 0, -1, 0, 1 ) );
+		assertEquals( MomentumRules.SIDE_SHARE, MomentumRules.stepShare( 0, -1, 0, -1, 1, 0 ), "a longer run still counts a turn as sideways" );
+	}
+
+	@Test
+	void turnCostsOneHalfStep() {
+		int[] n = { 0, -1 };
+		int[] e = { 1, 0 };
+		assertEquals( 4, run( new int[][]{ n } ) );
+		assertEquals( 8, run( new int[][]{ n, n } ) );
+		assertEquals( 10, run( new int[][]{ n, n, e } ) );
+		assertEquals( 14, run( new int[][]{ n, n, e, e } ) );
+	}
+
+	@Test
+	void reversedPairFallsBackToLastStep() {
+		assertArrayEquals( new int[]{ 0, 1 }, MomentumRules.recentHeading( 0, -1, 0, 1 ) );
+		assertArrayEquals( new int[]{ 1, -1 }, MomentumRules.recentHeading( 0, -1, 1, 0 ) );
+		assertArrayEquals( new int[]{ 0, 0 }, MomentumRules.recentHeading( 0, 0, 0, 0 ) );
+	}
+
+	@Test
+	void neverAboveMaxQuarters() {
+		assertEquals( 20, MomentumRules.MAX_QUARTERS );
+		assertEquals( 20, MomentumRules.stepQuarters( 18, MomentumRules.FULL_SHARE, 2, true ) );
+		assertEquals( 20, MomentumRules.stepQuarters( 0, MomentumRules.FULL_SHARE, 9, false ) );
+	}
+
+	@Test
+	void pauseRestartsAsAFreshFullStep() {
+		assertEquals( 4, MomentumRules.stepQuarters( 16, MomentumRules.BACK_SHARE, 1, false ) );
+		assertEquals( 8, MomentumRules.stepQuarters( 0, MomentumRules.SIDE_SHARE, 2, true ) );
+	}
+
+	@Test
+	void spendUsesShare() {
+		assertEquals( 5, MomentumRules.spend( 20, MomentumRules.FULL_SHARE ) );
+		assertEquals( 2, MomentumRules.spend( 20, MomentumRules.SIDE_SHARE ) );
+		assertEquals( 1, MomentumRules.spend( 20, MomentumRules.BACK_SHARE ) );
+		assertEquals( 0, MomentumRules.spend( 0, MomentumRules.FULL_SHARE ) );
+	}
+
+	@Test
+	void chargeOffHeadingStillTwoTiles() {
+		assertEquals( 2, MomentumRules.chargeTiles( MomentumRules.spend( 20, MomentumRules.BACK_SHARE ) ) );
+		assertEquals( 2, MomentumRules.chargeTiles( MomentumRules.spend( 16, MomentumRules.SIDE_SHARE ) ) );
+	}
+
+	@Test
+	void exactShowsQuarters() {
+		assertEquals( "2.25", MomentumRules.exact( 9 ) );
+		assertEquals( "2.5", MomentumRules.exact( 10 ) );
+		assertEquals( "2.75", MomentumRules.exact( 11 ) );
+		assertEquals( "2", MomentumRules.exact( 8 ) );
+		assertEquals( "0", MomentumRules.exact( 0 ) );
+	}
+
+	@Test
+	void aGrantAddsWholePointsAndCaps() {
+		assertEquals( 8, MomentumRules.grantQuarters( 0, 2 ) );
+		assertEquals( 20, MomentumRules.grantQuarters( 18, 3 ) );
+		assertEquals( 6, MomentumRules.grantQuarters( 6, -1 ) );
+	}
+
+	@Test
+	void readsMomentumOnlyStrikeChargeClawRush() {
+		for (EssenceActive active : EssenceActive.values()) {
+			boolean expected = active == EssenceActive.STRIKE || active == EssenceActive.MOMENTUM_CHARGE
+					|| active == EssenceActive.CLAW_RUSH;
+			assertEquals( expected, MomentumRules.readsMomentum( active ), active.name() );
+		}
 	}
 
 	@Test
@@ -271,17 +360,6 @@ class MomentumRulesTest {
 	}
 
 	@Test
-	void advanceWithGainStoresMorePerTile() {
-		assertEquals( 2, MomentumRules.advance( 0, MomentumRules.NO_DIR, E, true, 2 ) );
-		assertEquals( 4, MomentumRules.advance( 2, E, E, true, 2 ) );
-		assertEquals( 5, MomentumRules.advance( 4, E, E, true, 2 ) );
-		assertEquals( 2, MomentumRules.advance( 4, E, N, true, 2 ), "a turn restarts at the gain" );
-		assertEquals( 2, MomentumRules.advance( 3, E, E, false, 2 ), "a pause restarts at the gain" );
-		assertEquals( 0, MomentumRules.advance( 3, E, MomentumRules.NO_DIR, true, 2 ) );
-		assertEquals( MomentumRules.advance( 2, E, E, true ), MomentumRules.advance( 2, E, E, true, 1 ) );
-	}
-
-	@Test
 	void coilKeepsMomentumThroughAPause() {
 		assertEquals( 3, MomentumRules.valid( 3, 4f, 1f, true ) );
 		assertTrue( MomentumRules.continuing( 4f, 1f, true ) );
@@ -358,16 +436,6 @@ class MomentumRulesTest {
 		assertEquals( MomentumRules.NO_DIR, MomentumRules.heading( 55, 67, W ) );
 		assertEquals( MomentumRules.NO_DIR, MomentumRules.heading( 55, 55, W ) );
 		assertEquals( MomentumRules.NO_DIR, MomentumRules.heading( -1, 55, W ) );
-	}
-
-	@Test
-	void momentumPaysOnlyForward() {
-		assertEquals( 4, MomentumRules.forward( 4, E, E ) );
-		assertEquals( 0, MomentumRules.forward( 4, E, MomentumRules.direction( 55, 54, W ) ) );
-		assertEquals( 0, MomentumRules.forward( 4, E, N ) );
-		assertEquals( 4, MomentumRules.forward( 4, MomentumRules.NO_DIR, N ) );
-		assertEquals( 0, MomentumRules.forward( 0, E, E ) );
-		assertEquals( 0, MomentumRules.forward( 4, E, MomentumRules.NO_DIR ) );
 	}
 
 	@Test

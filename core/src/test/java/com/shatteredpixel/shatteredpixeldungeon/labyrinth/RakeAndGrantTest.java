@@ -74,16 +74,6 @@ class RakeAndGrantTest {
 	}
 
 	@Test
-	void grantedMomentumAddsAndCapsAtFive() {
-		assertEquals( 2, MomentumRules.grant( 0, 2 ) );
-		assertEquals( 5, MomentumRules.grant( 4, 3 ) );
-		assertEquals( 5, MomentumRules.grant( 5, 2 ) );
-		assertEquals( 3, MomentumRules.grant( 3, 0 ) );
-		assertEquals( 3, MomentumRules.grant( 3, -2 ) );
-		assertEquals( 0, MomentumRules.grant( -1, 0 ) );
-	}
-
-	@Test
 	void coreStatsCountOneAndAHalf() {
 		assertEquals( 2, EssenceStatRules.coreValue( 1 ) );
 		assertEquals( 3, EssenceStatRules.coreValue( 2 ) );
@@ -96,39 +86,20 @@ class RakeAndGrantTest {
 	@Test
 	void totalStatsBoostOnlySlotZero() {
 		EssenceState state = new EssenceState();
-		state.absorb( EssenceType.RAT_GREY, 3 );
-		EssenceStats core = EssenceBalance.statsOf( EssenceType.RAT_GREY );
+		state.absorb( EssenceType.HORNFATHER_BULWARK, 3 );
+		EssenceStats core = EssenceBalance.statsOf( EssenceType.HORNFATHER_BULWARK );
 		assertEquals( core.coreBoosted(), state.totalStats() );
 		assertEquals( core.coreBoosted(), state.effectiveStats( 0 ) );
 		state.absorb( EssenceType.SNAKE_GREEN, 3 );
-		EssenceStats snake = EssenceBalance.statsOf( EssenceType.SNAKE_GREEN );
-		assertEquals( core.coreBoosted().plus( snake ), state.totalStats() );
-		assertEquals( snake, state.effectiveStats( 1 ) );
+		assertEquals( core.coreBoosted(), state.totalStats() );
+		assertEquals( EssenceStats.ZERO, state.effectiveStats( 1 ) );
 	}
 
 	@Test
-	void usesMomentumWhenALaterSlotCarriesSwift() {
-		EssenceState state = new EssenceState();
-		state.absorb( EssenceType.CRAB_GREEN, 3 );
-		state.absorb( EssenceType.GNOLL_TAN, 3 );
-		assertTrue( state.slot( 1 ).coreAtAbsorb() != null );
-		assertTrue( state.usesMomentum() );
+	void plainEssencesDoNotUseMomentum() {
 		EssenceState plain = new EssenceState();
 		plain.absorb( EssenceType.GNOLL_TAN, 3 );
 		plain.absorb( EssenceType.GNOLL_GREY, 3 );
 		assertFalse( plain.usesMomentum() );
-	}
-
-	@Test
-	void slotsKeepTheirRiderCoreAcrossABundleRoundTrip() {
-		EssenceState state = new EssenceState();
-		state.absorb( EssenceType.LAMPREY_MOTTLED, 3 );
-		state.absorb( EssenceType.GNOLL_TAN, 3 );
-		Bundle bundle = new Bundle();
-		state.storeInBundle( bundle );
-		EssenceState back = new EssenceState();
-		back.restoreFromBundle( bundle );
-		assertEquals( CoreRider.CLING, CoreRider.of( back.slot( 1 ) ) );
-		assertEquals( CoreRider.NONE, CoreRider.of( back.slot( 0 ) ) );
 	}
 }

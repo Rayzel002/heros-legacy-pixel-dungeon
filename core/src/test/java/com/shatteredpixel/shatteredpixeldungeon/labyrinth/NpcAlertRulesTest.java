@@ -50,10 +50,4 @@ class NpcAlertRulesTest {
 	void theMentorIgnoresAToldStepAheadOfTheCurrentOne() {
 		assertFalse( NpcAlertRules.mentor( 2, 4 ) );
 	}
-
-	@Test
-	void theClerkCallsOnlyWhenHeOffersAClass() {
-		assertTrue( NpcAlertRules.clerk( true ) );
-		assertFalse( NpcAlertRules.clerk( false ) );
-	}
 }

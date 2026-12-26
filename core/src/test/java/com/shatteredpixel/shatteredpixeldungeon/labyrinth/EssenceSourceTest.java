@@ -50,7 +50,6 @@ class EssenceSourceTest {
 		assertEquals( EssenceFamily.CRAB, EssenceSource.RAM_BEETLE.family );
 		assertEquals( EssenceGrade.G8, EssenceSource.RAM_BEETLE.grade );
 		assertChances( EssenceSource.RAM_BEETLE, 0.08f, 0.50f );
-		assertFalse( EssenceSource.RAM_BEETLE.strongRider() );
 	}
 
 	@Test
@@ -58,7 +57,6 @@ class EssenceSourceTest {
 		assertEquals( EssenceFamily.SNAKE, EssenceSource.LAMPREY.family );
 		assertEquals( EssenceGrade.G8, EssenceSource.LAMPREY.grade );
 		assertChances( EssenceSource.LAMPREY, 0.08f, 0.50f );
-		assertFalse( EssenceSource.LAMPREY.strongRider() );
 	}
 
 	@Test
@@ -68,9 +66,6 @@ class EssenceSourceTest {
 		assertEquals( EssenceFamily.CRAB, EssenceSource.HERMIT_CRAB.family );
 		assertEquals( EssenceFamily.SLIME, EssenceSource.CAUSTIC_SLIME.family );
 		assertEquals( EssenceFamily.GOO, EssenceSource.GOO.family );
-		assertTrue( EssenceSource.HERMIT_CRAB.strongRider() );
-		assertFalse( EssenceSource.CRAB.strongRider() );
-		assertFalse( EssenceSource.GOO.strongRider() );
 	}
 
 	@Test
