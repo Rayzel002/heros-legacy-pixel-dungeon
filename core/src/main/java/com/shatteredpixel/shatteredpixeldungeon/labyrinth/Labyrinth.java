@@ -134,6 +134,7 @@ public class Labyrinth {
 		start = new StartState();
 		shop = new ShopState();
 		corruption = new CorruptionState();
+		DebugRepeat.clear();
 		guide = new GuideState();
 		Guide.clearPending();
 		presentedSou = presentedPos = -1;
@@ -181,6 +182,7 @@ public class Labyrinth {
 		start = StartState.load( bundle, hasCore() );
 		shop = ShopState.load( bundle );
 		corruption = CorruptionState.load( bundle );
+		DebugRepeat.clear();
 		guide = GuideState.load( bundle, migratedGuide() );
 		//Shattered's restore gave the placeholder class's talents back; a hero without a class has none
 		if (!start.classChosen && Dungeon.hero != null) StartKit.clearTalents( Dungeon.hero );
@@ -250,10 +252,6 @@ public class Labyrinth {
 		//the Mother's lair teaches the words of Remove Curse: the scroll is known from the first arrival, so one is enough
 		if (Dungeon.level instanceof LairLevel && ( (LairLevel) Dungeon.level ).lair() == 1) {
 			new com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse().identify();
-		}
-		//the Sacred Deer's lair teaches the look of Liquid Flame: the potion is known from the first arrival
-		if (Dungeon.level instanceof LairLevel && ( (LairLevel) Dungeon.level ).lair() == DeerRules.LAIR) {
-			new com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame().identify();
 		}
 		//Order matters: the floor was already trimmed by afterCreateLevel, so the body's gear is
 		//placed after the trim and survives it. Do not move this above the level creation.

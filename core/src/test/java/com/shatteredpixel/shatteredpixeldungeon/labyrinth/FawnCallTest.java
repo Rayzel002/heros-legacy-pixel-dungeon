@@ -58,6 +58,23 @@ class FawnCallTest {
 	}
 
 	@Test
+	void callsEveryFourTurnsAfterShift() {
+		int turns = DeerRules.callTurns( true );
+		assertEquals( 4, turns );
+		assertEquals( DeerRules.FAWN_CALL_TURNS, DeerRules.callTurns( false ) );
+		FawnCall call = new FawnCall();
+
+		for (int t = 1; t < turns; t++) assertEquals( FawnCall.Kind.NONE, call.turn( FEW, false, CELLS, 0, turns ).kind, "turn " + t );
+		assertEquals( FawnCall.Kind.WARN, call.turn( FEW, false, CELLS, 0, turns ).kind );
+		for (int t = 1; t < DeerRules.FAWN_WARN_TURNS; t++) call.turn( FEW, false, CELLS, 0, turns );
+		assertEquals( FawnCall.Kind.SPAWN, call.turn( FEW, false, CELLS, 0, turns ).kind );
+		//and again four turns later
+		for (int t = 1; t < turns; t++) assertEquals( FawnCall.Kind.NONE, call.turn( FEW, false, CELLS, 0, turns ).kind );
+		assertEquals( FawnCall.Kind.WARN, call.turn( FEW, false, CELLS, 0, turns ).kind );
+		assertEquals( FawnCall.Kind.NONE, call.turn( DeerRules.MAX_FAWNS, false, CELLS, 0, turns ).kind, "max fawns still holds" );
+	}
+
+	@Test
 	void warnsAtCallTurns() {
 		FawnCall call = new FawnCall();
 
@@ -129,6 +146,15 @@ class FawnCallTest {
 		assertTrue( java.util.Arrays.binarySearch( sorted, 1 * w + 5 ) >= 0, "(5,1) is wall-edge floor" );
 		assertTrue( java.util.Arrays.binarySearch( sorted, 1 * w + 4 ) < 0, "(4,1) is taken" );
 		assertTrue( java.util.Arrays.binarySearch( sorted, 7 * w + 7 ) < 0, "not under the deer" );
+	}
+
+	@Test
+	void altarIsNeverACallCell() {
+		GazeArena arena = MirrorPlanTest.arena();
+		int altar = SanctuaryLayout.flameCell( DeerRules.LAIR );
+		assertTrue( altar >= 0 );
+
+		for (int c : FawnCall.candidates( arena, new boolean[arena.width * arena.height] )) assertTrue( c != altar );
 	}
 
 	@Test

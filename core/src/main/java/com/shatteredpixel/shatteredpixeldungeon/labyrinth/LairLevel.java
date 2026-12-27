@@ -239,6 +239,8 @@ public class LairLevel extends Level {
 		}
 		//the deer's sacred grass: the only grass in his lair
 		if (lair == DeerRules.LAIR && tile == Terrain.GRASS) return "sacred_grass";
+		//and his altar, where the sacred flame is lit
+		if (lair == DeerRules.LAIR && tile == Terrain.PEDESTAL) return "deer_altar";
 		return GroveTiles.isGrove( lair ) ? GroveTiles.tileKey( tile ) : null;
 	}
 
@@ -403,12 +405,8 @@ public class LairLevel extends Level {
 			if (PoolRules.ALTAR_SCROLLS_AT_START > 0) drop( DrownedShrine.removeCurse( PoolRules.ALTAR_SCROLLS_AT_START ), cell );
 			return;
 		}
-		//the deer's lair: one sacred Liquid Flame lies in the hall, for the sacred grass he grazes on
-		if (lair == DeerRules.LAIR) {
-			//no flame in phase one (the map has no altar); kept for a later phase
-			if (SanctuaryLayout.flameCell( lair ) >= 0) drop( StartItems.make( "PotionOfLiquidFlame" ), SanctuaryLayout.flameCell( lair ) );
-			return;
-		}
+		//the deer's lair: the altar is empty until phase two lights it (DeerGrove)
+		if (lair == DeerRules.LAIR) return;
 		//the quarry's sacred scroll lies unread among the beetles
 		if (cell >= 0) drop( StartItems.make( "ScrollOfRage" ), cell );
 	}

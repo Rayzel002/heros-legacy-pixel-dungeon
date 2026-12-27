@@ -47,7 +47,7 @@ class MirrorPlanTest {
 		int[] tiles = SanctuaryLayout.lairTiles( LAIR );
 		boolean[] solid = new boolean[tiles.length];
 		for (int c = 0; c < tiles.length; c++) solid[c] = tiles[c] == Terrain.WALL || tiles[c] == Terrain.LOCKED_DOOR;
-		return new GazeArena( DEER, W, H, solid, SanctuaryLayout.gazeRoom( LAIR ), SanctuaryLayout.doorLane( LAIR ) );
+		return new GazeArena( DEER, W, H, solid, SanctuaryLayout.gazeRoom( LAIR ), SanctuaryLayout.keepClear( LAIR ) );
 	}
 
 	private static boolean[] none() {
@@ -59,6 +59,21 @@ class MirrorPlanTest {
 		assertTrue( MirrorPlan.validBirth( arena(), none(), cell( 10, 4 ) ) );
 		assertTrue( MirrorPlan.validBirth( arena(), none(), cell( 5, 7 ) ) );
 		assertTrue( MirrorPlan.validBirth( arena(), none(), cell( 9, 9 ) ) );
+	}
+
+	@Test
+	void birthOnGrassOrEmbersIsValid() {
+		//grass and embers are plain floor to the plan: only solid cells matter (phase two grows grass over the whole cavern)
+		GazeArena arena = arena();
+		assertTrue( MirrorPlan.validBirth( arena, none(), cell( 10, 4 ) ) );
+		assertFalse( arena.solid[cell( 10, 4 )] );
+	}
+
+	@Test
+	void birthOnAltarIsInvalid() {
+		int altar = SanctuaryLayout.flameCell( LAIR );
+		assertTrue( altar >= 0 );
+		assertFalse( MirrorPlan.validBirth( arena(), none(), altar ), "the altar is kept clear" );
 	}
 
 	@Test

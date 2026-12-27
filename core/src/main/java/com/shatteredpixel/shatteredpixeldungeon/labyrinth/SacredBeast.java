@@ -78,6 +78,7 @@ public class SacredBeast extends Mob {
 		this.kind = kind;
 		HP = HT = kind.hp();
 		spriteClass = spriteFor( kind );
+		if (kind.immuneToBurning()) immunities.add( com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning.class );
 		//slice 3: choose the behaviour of each beast here
 		behaviour = kind == BeastKind.HORNFATHER ? new HornfatherBehaviour()
 				: kind == BeastKind.DROWNED_MOTHER ? new MotherBehaviour()

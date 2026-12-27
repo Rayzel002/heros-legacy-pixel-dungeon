@@ -67,8 +67,88 @@ class DebugPagingTest {
 		assertFalse( DebugPaging.hasNext( 0, 5, 5 ) );
 	}
 
+
 	@Test
-	void pageSizeKeepsAWindowShort() {
-		assertTrue( DebugPaging.PAGE_SIZE <= 6 );
+	void shortListsStayOnOnePageWithTheBackRow() {
+		assertEquals( 6, DebugPaging.sizeFor( 6, true, 7 ) );
+		assertEquals( 1, DebugPaging.pageCount( 6, DebugPaging.sizeFor( 6, true, 7 ) ) );
+		assertEquals( 5, DebugPaging.sizeFor( 7, true, 7 ) );
+	}
+
+	@Test
+	void theMainPageHasNoBackRowSoItMayUseEveryRow() {
+		assertEquals( 7, DebugPaging.sizeFor( 7, false, 7 ) );
+		assertEquals( 5, DebugPaging.sizeFor( 8, false, 7 ) );
+		assertEquals( 8, DebugPaging.sizeFor( 8, false, 8 ) );
+	}
+
+	@Test
+	void tallerScreensGetBiggerPages() {
+		assertEquals( 9, DebugPaging.sizeFor( 20, true, 11 ) );
+	}
+
+	@Test
+	void emptyListStillGetsASize() {
+		assertEquals( 1, DebugPaging.sizeFor( 0, true, 7 ) );
+	}
+
+	@Test
+	void backRowSharesTheSlotOfThePreviousRow() {
+		assertTrue( DebugPaging.hasLeftNav( 0, true ) );
+		assertFalse( DebugPaging.hasLeftNav( 0, false ) );
+		assertTrue( DebugPaging.hasLeftNav( 1, false ) );
+		assertTrue( DebugPaging.leftNavIsBack( 0, true ) );
+		assertFalse( DebugPaging.leftNavIsBack( 1, true ) );
+	}
+
+	@Test
+	void rowsThatFitFollowTheScreenHeight() {
+		//frame 12 + padding 8 + title 11 = 31, then 20 per row
+		assertEquals( 7, DebugPaging.rowsFitting( 180 ) );
+		assertEquals( 6, DebugPaging.rowsFitting( 160 ) );
+		assertEquals( 16, DebugPaging.rowsFitting( 360 ) );
+	}
+
+	@Test
+	void rowsThatFitNeverDropBelowTheFloor() {
+		assertEquals( DebugPaging.MIN_ROWS, DebugPaging.rowsFitting( 40 ) );
+		assertEquals( DebugPaging.MIN_ROWS, DebugPaging.rowsFitting( 0 ) );
+	}
+
+	@Test
+	void theWindowAlwaysFitsTheScreenItWasSizedFor() {
+		for (int height = 160; height <= 400; height++) {
+			int rows = DebugPaging.rowsFitting( height );
+			float window = DebugPaging.FRAME + DebugPaging.PADDING + DebugPaging.TITLE_HEIGHT + 20f * rows;
+			assertTrue( window <= height, height + " tall, " + rows + " rows = " + window );
+		}
+	}
+
+	@Test
+	void noPageEverExceedsTheRowBudget() {
+		for (int maxRows = DebugPaging.MIN_ROWS; maxRows <= 16; maxRows++) {
+			for (int total = 0; total <= 80; total++) {
+				for (boolean back : new boolean[]{ true, false }) {
+					int size = DebugPaging.sizeFor( total, back, maxRows );
+					int pages = DebugPaging.pageCount( total, size );
+					for (int page = 0; page < pages; page++) {
+						int rows = DebugPaging.rowsOnPage( page, total, size, back );
+						assertTrue( rows <= maxRows, maxRows + " budget, " + total + " entries, page " + page + ": " + rows );
+					}
+				}
+			}
+		}
+	}
+
+	@Test
+	void everyEntryIsShownExactlyOnce() {
+		for (int total = 0; total <= 40; total++) {
+			int size = DebugPaging.sizeFor( total, true, 7 );
+			int shown = 0;
+			for (int page = 0; page < DebugPaging.pageCount( total, size ); page++) {
+				shown += DebugPaging.end( page, total, size ) - DebugPaging.start( page, size );
+			}
+			assertEquals( total, shown );
+		}
 	}
 }

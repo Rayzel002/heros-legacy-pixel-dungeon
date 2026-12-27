@@ -110,10 +110,66 @@ class EssenceBarLayoutTest {
 		assertEquals( EssenceBarLayout.ICON_SIZE + EssenceBarLayout.GAP, right0 - right1, 0.001f );
 	}
 
+	//Heights below are the 720px landscape phone at zoom 4: 180 game pixels tall, 320 wide.
+	private static final float H = 180f;
+	private static final float W = 320f;
+
 	@Test
-	void debugButtonSitsBesideThePillOnTheOtherSide() {
-		assertEquals( 2 + EssenceBarLayout.PILL_WIDTH + EssenceBarLayout.GAP, EssenceBarLayout.debugX( false, 0 ), 0.001f );
-		assertEquals( 12 + EssenceBarLayout.PILL_WIDTH + EssenceBarLayout.GAP, EssenceBarLayout.debugX( false, 10 ), 0.001f );
-		assertEquals( 12, EssenceBarLayout.debugX( true, 10 ), 0.001f );
+	void debugButtonIsOnTheEssenceBarSideOfTheDefaultInterface() {
+		assertEquals( 2, EssenceBarLayout.debugX( false, 0, W, 0, 0 ), 0.001f );
+		assertEquals( 12, EssenceBarLayout.debugX( false, 0, W, 10, 4 ), 0.001f );
+		assertEquals( W - 2 - EssenceBarLayout.DEBUG_WIDTH, EssenceBarLayout.debugX( true, 0, W, 0, 0 ), 0.001f );
+		assertEquals( W - 4 - 2 - EssenceBarLayout.DEBUG_WIDTH, EssenceBarLayout.debugX( true, 0, W, 10, 4 ), 0.001f );
+	}
+
+	@Test
+	void compactInterfaceKeepsTheLeftAboveTheStatusPane() {
+		assertEquals( 2, EssenceBarLayout.debugX( false, 1, W, 0, 0 ), 0.001f );
+		assertEquals( 2, EssenceBarLayout.debugX( false, 2, W, 0, 0 ), 0.001f );
+	}
+
+	@Test
+	void compactFlippedTagsPushTheButtonPastTheTagColumn() {
+		float x = EssenceBarLayout.debugX( true, 1, W, 6, 0 );
+		assertEquals( EssenceBarLayout.TAG_SIZE + 6 + EssenceBarLayout.GAP, x, 0.001f );
+		assertTrue( x >= EssenceBarLayout.TAG_SIZE + 6 );
+	}
+
+	@Test
+	void debugButtonSitsJustBelowTheEssenceColumnLimit() {
+		for (int size = 0; size <= 2; size++) {
+			assertEquals( EssenceBarLayout.bottomLimit( H, size ) + EssenceBarLayout.GAP,
+					EssenceBarLayout.debugTop( H, size, 0, 0 ), 0.001f );
+		}
+	}
+
+	@Test
+	void debugButtonNeverReachesTheToolbarOrStatusRow() {
+		for (int size = 0; size <= 2; size++) {
+			for (float insetBottom : new float[]{ 0, 6, 20 }) {
+				for (float lift : new float[]{ 0, 12 }) {
+					float top = EssenceBarLayout.debugTop( H, size, insetBottom, lift );
+					float rowTop = size == 0 ? H - EssenceBarLayout.TOOLBAR_HEIGHT - insetBottom
+							: H - EssenceBarLayout.STATUS_HEIGHT - lift - insetBottom;
+					assertTrue( top + EssenceBarLayout.DEBUG_HEIGHT <= rowTop,
+							"size " + size + " inset " + insetBottom + " lift " + lift );
+				}
+			}
+		}
+	}
+
+	@Test
+	void debugButtonFitsInsideTheReservedStripOnAShortScreen() {
+		//the smallest landscape screen the game allows is 160 tall (PixelScene.MIN_HEIGHT_L)
+		float top = EssenceBarLayout.debugTop( 160, 0, 0, 0 );
+		assertTrue( top >= EssenceBarLayout.bottomLimit( 160, 0 ) );
+		assertTrue( top + EssenceBarLayout.DEBUG_HEIGHT <= 160 - EssenceBarLayout.TOOLBAR_HEIGHT );
+	}
+
+	@Test
+	void reservedStripsMatchTheirParts() {
+		assertEquals( 51f, H - EssenceBarLayout.bottomLimit( H, 0 ), 0.001f );
+		assertTrue( EssenceBarLayout.TOOLBAR_HEIGHT < 51f );
+		assertTrue( EssenceBarLayout.STATUS_HEIGHT < 76f );
 	}
 }

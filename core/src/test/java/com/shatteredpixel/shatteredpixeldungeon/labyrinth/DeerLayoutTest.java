@@ -105,13 +105,58 @@ class DeerLayoutTest {
 	}
 
 	@Test
-	void noGrassCrystalsOrFlameInPhaseOne() {
+	void grassCellsStillNone() {
 		assertEquals( 0, SanctuaryLayout.grassCells( LAIR ).length );
 		assertEquals( 0, SanctuaryLayout.crystalCells( LAIR ).length );
-		assertEquals( -1, SanctuaryLayout.flameCell( LAIR ) );
-		for (int t : SanctuaryLayout.lairTiles( LAIR )) {
-			assertTrue( t != Terrain.GRASS && t != Terrain.PEDESTAL );
+		for (int t : SanctuaryLayout.lairTiles( LAIR )) assertTrue( t != Terrain.GRASS, "the grove grows in play, never on the map" );
+	}
+
+	@Test
+	void altarIsTopRightCornerFloorOffLane() {
+		int altar = SanctuaryLayout.flameCell( LAIR );
+
+		assertEquals( cell( 12, 2 ), altar );
+		assertEquals( altar, SanctuaryLayout.flameCell( LAIR ), "the flame lies on the altar" );
+		assertEquals( Terrain.PEDESTAL, tile( altar ) );
+		int pedestals = 0;
+		for (int t : SanctuaryLayout.lairTiles( LAIR )) if (t == Terrain.PEDESTAL) pedestals++;
+		assertEquals( 1, pedestals, "the altar is the only pedestal" );
+		assertEquals( Terrain.WALL, tile( altar + 1 ), "wall to the east" );
+		assertEquals( Terrain.WALL, tile( altar - W ), "wall to the north" );
+		assertTrue( SanctuaryLayout.gazeRoom( LAIR )[altar], "his light can reach it" );
+		for (int c : SanctuaryLayout.doorLane( LAIR )) assertTrue( c != altar );
+	}
+
+	@Test
+	void keepClearIsLanePlusAltar() {
+		java.util.Set<Integer> expected = new java.util.HashSet<>();
+		for (int c : SanctuaryLayout.doorLane( LAIR )) expected.add( c );
+		expected.add( SanctuaryLayout.flameCell( LAIR ) );
+
+		java.util.Set<Integer> found = new java.util.HashSet<>();
+		for (int c : SanctuaryLayout.keepClear( LAIR )) found.add( c );
+
+		assertEquals( expected, found );
+		for (int other : new int[]{ 0, 1, 2, 3, 5 }) assertEquals( 0, SanctuaryLayout.keepClear( other ).length, "lair " + other );
+	}
+
+	@Test
+	void altarIsReachableByWalking() {
+		boolean[] open = new boolean[W * H];
+		for (int c = 0; c < open.length; c++) open[c] = tile( c ) != Terrain.WALL && tile( c ) != Terrain.LOCKED_DOOR;
+		Set<Integer> seen = new HashSet<>();
+		ArrayDeque<Integer> queue = new ArrayDeque<>();
+		int start = SanctuaryLayout.beastCell( LAIR );
+		queue.add( start );
+		seen.add( start );
+		while (!queue.isEmpty()) {
+			int c = queue.poll();
+			for (int step : new int[]{ 1, -1, W, -W }) {
+				int n = c + step;
+				if (n >= 0 && n < open.length && open[n] && seen.add( n )) queue.add( n );
+			}
 		}
+		assertTrue( seen.contains( SanctuaryLayout.flameCell( LAIR ) ) );
 	}
 
 	@Test

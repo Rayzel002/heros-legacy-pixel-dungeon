@@ -24,37 +24,53 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 
-//Every debug list goes through here: a WndOptions with at most DebugPaging.PAGE_SIZE entries, plus Previous and
-//Next rows when the list is longer, so nothing runs off a phone screen. Debug builds only (callers check that).
+//Every debug list goes through here: a WndOptions that never shows more rows than the screen fits (maxRows). A list that
+//needs several pages gets a left row (Back to the main page on the first page, Previous after that) and a Next row.
+//Debug builds only (callers check that).
 final class DebugPager extends WndOptions {
 
 	//enabled() runs inside WndOptions' constructor, before our fields exist, so the flags travel in a static.
 	private static boolean[] building;
 
+	//Rows this screen can show (see DebugPaging.rowsFitting); a screen too short for the window gets fewer.
+	static int maxRows() {
+		return DebugPaging.rowsFitting( PixelScene.uiCamera.height );
+	}
+
 	private final Runnable[] actions;
 	private final int shown;
 
+	//Lists opened from the main page: Back returns to it.
 	static void show( String title, String body, String[] labels, Runnable[] actions ) {
-		show( title, body, labels, actions, null, 0 );
+		show( title, body, labels, actions, null, DebugMenu::openMain );
 	}
 
 	//enabled may be null (everything on) or hold one flag per entry.
 	static void show( String title, String body, String[] labels, Runnable[] actions, boolean[] enabled ) {
-		show( title, body, labels, actions, enabled, 0 );
+		show( title, body, labels, actions, enabled, DebugMenu::openMain );
 	}
 
-	private static void show( String title, String body, String[] labels, Runnable[] actions, boolean[] enabled, int wanted ) {
-		int total = labels.length;
-		int page = DebugPaging.clamp( wanted, total, DebugPaging.PAGE_SIZE );
-		int from = DebugPaging.start( page, DebugPaging.PAGE_SIZE );
-		int to = DebugPaging.end( page, total, DebugPaging.PAGE_SIZE );
-		boolean prev = DebugPaging.hasPrev( page );
-		boolean next = DebugPaging.hasNext( page, total, DebugPaging.PAGE_SIZE );
-		int pages = DebugPaging.pageCount( total, DebugPaging.PAGE_SIZE );
+	//back may be null (the main page has nowhere to go back to).
+	static void show( String title, String body, String[] labels, Runnable[] actions, boolean[] enabled, Runnable back ) {
+		show( title, body, labels, actions, enabled, back, 0 );
+	}
 
-		int rows = ( to - from ) + ( prev ? 1 : 0 ) + ( next ? 1 : 0 );
+	private static void show( String title, String body, String[] labels, Runnable[] actions, boolean[] enabled,
+	                          Runnable back, int wanted ) {
+		boolean hasBack = back != null;
+		int total = labels.length;
+		int size = DebugPaging.sizeFor( total, hasBack, maxRows() );
+		int page = DebugPaging.clamp( wanted, total, size );
+		int from = DebugPaging.start( page, size );
+		int to = DebugPaging.end( page, total, size );
+		boolean left = DebugPaging.hasLeftNav( page, hasBack );
+		boolean next = DebugPaging.hasNext( page, total, size );
+		int pages = DebugPaging.pageCount( total, size );
+
+		int rows = DebugPaging.rowsOnPage( page, total, size, hasBack );
 		String[] shownLabels = new String[rows];
 		Runnable[] shownActions = new Runnable[rows];
 		boolean[] shownEnabled = new boolean[rows];
@@ -65,19 +81,22 @@ final class DebugPager extends WndOptions {
 			shownActions[n] = actions[i];
 			shownEnabled[n++] = enabled == null || enabled[i];
 		}
-		if (prev) {
-			shownLabels[n] = Messages.get( DebugMenu.class, "page_prev" );
-			shownActions[n] = () -> show( title, body, labels, actions, enabled, target - 1 );
+		if (left) {
+			boolean isBack = DebugPaging.leftNavIsBack( page, hasBack );
+			shownLabels[n] = Messages.get( DebugMenu.class, isBack ? "back" : "page_prev" );
+			shownActions[n] = isBack ? back : () -> show( title, body, labels, actions, enabled, back, target - 1 );
 			shownEnabled[n++] = true;
 		}
 		if (next) {
 			shownLabels[n] = Messages.get( DebugMenu.class, "page_next" );
-			shownActions[n] = () -> show( title, body, labels, actions, enabled, target + 1 );
+			shownActions[n] = () -> show( title, body, labels, actions, enabled, back, target + 1 );
 			shownEnabled[n] = true;
 		}
 		String heading = pages > 1 ? Messages.get( DebugMenu.class, "page_of", title, page + 1, pages ) : title;
+		//no page shows body text (the parameter stays so older callers compile): the saved height buys a row
+		String text = "";
 		building = shownEnabled;
-		GameScene.show( new DebugPager( heading, body, shownLabels, shownActions ) );
+		GameScene.show( new DebugPager( heading, text, shownLabels, shownActions ) );
 		building = null;
 	}
 

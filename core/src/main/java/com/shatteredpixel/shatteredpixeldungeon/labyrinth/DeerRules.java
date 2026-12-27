@@ -89,8 +89,27 @@ public class DeerRules {
 	//The glow of the cell he calls a fawn from
 	public static final int FAWN_CALL_COLOR = 0xBFE8FF;
 
-	//DEFAULT: what he heals on each turn he stands on grass
-	public static final int GRASS_HEAL = 2;
+	//Phase two, the antler grove (plan section 22.5). He shifts at half health, as Goo enrages (Goo.act: HP*2 <= HT)
+	public static final int PHASE_TWO_HP = HP / 2;
+	//DEFAULT: what the grove heals him each turn while living grass touches him, and the health above which it heals nothing (Ray:
+	//never back into phase one)
+	public static final int GROVE_HEAL = 1;
+	public static final int GROVE_HEAL_CAP = PHASE_TWO_HP;
+	//Phase two tuning (Ray could not finish): he heals one point every this many turns, and calls crystals this often (DwarfKing-style
+	//escalation; MAX_FAWNS stays)
+	public static final int GROVE_HEAL_EVERY = 2;
+	public static final int FAWN_CALL_TURNS_P2 = 4;
+
+	//DEFAULT: deer turns between rings of grass, the rings grown (0 is his own cell), and the wait after fire before it grows back
+	public static final int GROVE_GROW_TURNS = 3;
+	public static final int GROVE_RADIUS = 3;
+	public static final int GROVE_REGROW_DELAY = 10;
+	//DEFAULT: turns after the throw (no flame anywhere in the lair) before the altar lights a new flame (Ray: from the throw)
+	public static final int ALTAR_RELIGHT_TURNS = 10;
+	//Sacred flames in the lair at once (the bag, the floor and the altar together)
+	public static final int MAX_FLAMES = 1;
+	//Turns after his first heal before the altar first lights
+	public static final int ALTAR_FIRST_DELAY = 2;
 
 	//The warning on the floor (pale light) and the arc's warning (pale yellow)
 	public static final int GAZE_COLOR = 0xFFF6D0;
@@ -104,6 +123,11 @@ public class DeerRules {
 
 	//What the deer does with a turn he has not spent on his light. There is no walking turn: he holds his stand for the whole fight.
 	public enum Turn { THRUST, STAND }
+
+	//As above, but never a thrust while he is scorched (his grove burns or is not regrown yet).
+	public static Turn choose( boolean heroVisible, boolean heroAdjacent, int turnsSinceThrust, boolean scorched ) {
+		return scorched ? Turn.STAND : choose( heroVisible, heroAdjacent, turnsSinceThrust );
+	}
 
 	//A hero he sees beside him is thrust when enough turns have passed since the last thrust; otherwise he stands. Never a step.
 	public static Turn choose( boolean heroVisible, boolean heroAdjacent, int turnsSinceThrust ) {
@@ -123,6 +147,11 @@ public class DeerRules {
 	//Teaching order (revision 7.1): his light comes first. While the grace circle runs the fawns sleep and the call clock stands still.
 	public static boolean fawnsHeld( int graceLeft, boolean deerAwake ) {
 		return deerAwake && graceLeft > 0;
+	}
+
+	//Deer turns the call clock counts: fewer once he has shifted.
+	public static int callTurns( boolean shifted ) {
+		return shifted ? FAWN_CALL_TURNS_P2 : FAWN_CALL_TURNS;
 	}
 
 	public static boolean callTicks( int graceLeft ) {

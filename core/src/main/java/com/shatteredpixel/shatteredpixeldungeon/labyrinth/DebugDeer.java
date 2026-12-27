@@ -64,9 +64,27 @@ class DebugDeer {
 		GLog.i( Messages.get( DebugDeer.class, "call_now" ) );
 	}
 
-	//A sacred Liquid Flame, identified, into the bag (or onto the floor when the bag is full).
+	//He shifts to phase two at his next turn (his health drops to half if it is higher).
+	static void phaseTwo() {
+		DeerBehaviour.requestPhaseTwo();
+		GLog.i( Messages.get( DebugDeer.class, "phase_two" ) );
+	}
+
+	//Fire starts on his cell at his next turn.
+	static void burnGrove() {
+		DeerBehaviour.requestBurnGrove();
+		GLog.i( Messages.get( DebugDeer.class, "burned" ) );
+	}
+
+	//The altar lights at his next turn when no flame exists.
+	static void refillAltar() {
+		DeerBehaviour.requestRefillAltar();
+		GLog.i( Messages.get( DebugDeer.class, "refilled" ) );
+	}
+
+	//A sacred Liquid Flame (unidentified: the first throw names it), into the bag (or onto the floor when the bag is full).
 	static void giveFlame() {
-		Item flame = StartItems.make( "PotionOfLiquidFlame" ).identify();
+		Item flame = StartItems.make( "PotionOfLiquidFlame" );
 		if (!flame.collect()) Dungeon.level.drop( flame, Dungeon.hero.pos );
 		GLog.p( Messages.get( DebugDeer.class, "flame_given" ) );
 	}

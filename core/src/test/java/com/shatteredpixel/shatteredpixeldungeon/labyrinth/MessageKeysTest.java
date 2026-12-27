@@ -22,6 +22,7 @@
  */
 package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -118,6 +119,44 @@ class MessageKeysTest {
 				"none_held", "removed" }) {
 			String key = "labyrinth.debugessencemenu." + k;
 			if (!has( key )) missing.add( key );
+		}
+		assertAll( missing );
+	}
+
+	@Test
+	void debugMenuPagesHaveTextForEveryEntry() {
+		List<String> missing = new ArrayList<>();
+		for (String k : new String[]{ "back", "repeat", "here", "title", "body", "button" }) {
+			if (!has( "labyrinth.debugmenu." + k )) missing.add( "labyrinth.debugmenu." + k );
+		}
+		for (DebugPages.Page page : DebugPages.Page.values()) {
+			String key = "labyrinth.debugmenu." + DebugPages.titleKey( page );
+			if (!has( key )) missing.add( key );
+			key = "labyrinth.debugmenu." + DebugPages.titleKey( page, true );
+			if (!has( key )) missing.add( key );
+			for (String id : DebugPages.ids( page )) {
+				String label = "labyrinth.debugmenu." + DebugPages.labelKey( id );
+				if (!has( label )) missing.add( label );
+			}
+		}
+		for (String k : new String[]{ "tp_boss", "tp_strongest" }) {
+			if (!has( "labyrinth.debugmenu." + k )) missing.add( k );
+		}
+		assertAll( missing );
+	}
+
+	@Test
+	void debugMenuRuntimeLabelKeysExist() {
+		List<String> missing = new ArrayList<>();
+		for (boolean folded : new boolean[]{ false, true }) {
+			for (DebugPages.Page page : DebugPages.Page.values()) {
+				for (String id : DebugPages.ids( page, folded )) {
+					for (boolean boss : new boolean[]{ false, true }) {
+						String key = "labyrinth.debugmenu." + DebugPages.runtimeLabelKey( id, boss );
+						if (!has( key )) missing.add( key + " (" + id + ")" );
+					}
+				}
+			}
 		}
 		assertAll( missing );
 	}
@@ -667,6 +706,27 @@ class MessageKeysTest {
 			if (!has( key ) || TEXT.getProperty( key, "" ).contains( "—" )) bad.add( key );
 		}
 		assertTrue( bad.isEmpty(), "missing, or with an em dash: " + bad );
+	}
+
+	//Phase two of the deer, the antler grove: the one-time lines, the altar's words and the debug entries.
+	@Test
+	void sacredDeerPhaseTwoKeysExist() {
+		List<String> bad = new ArrayList<>();
+		for (String key : new String[]{ "labyrinth.deerbehaviour.rooted", "labyrinth.deerbehaviour.rooted_status",
+				"labyrinth.deerbehaviour.grove_heal", "labyrinth.deerbehaviour.altar_lit", "labyrinth.deerbehaviour.flame_known",
+				"labyrinth.deerbehaviour.grove_burns", "labyrinth.deerbehaviour.grove_burns_status", "labyrinth.deerbehaviour.grove_regrows", "labyrinth.deerbehaviour.altar_relit",
+				"labyrinth.lairlevel.flame_hint", "labyrinth.lairlevel.deer_altar_name", "labyrinth.lairlevel.deer_altar_desc",
+				"labyrinth.lairlevel.sacred_grass_desc", "labyrinth.debugmenu.deer_phase_two", "labyrinth.debugmenu.deer_burn_grove",
+				"labyrinth.debugmenu.deer_refill_altar", "labyrinth.debugdeer.phase_two", "labyrinth.debugdeer.burned",
+				"labyrinth.debugdeer.refilled" }) {
+			if (!has( key ) || TEXT.getProperty( key, "" ).contains( "—" )) bad.add( key );
+		}
+		assertTrue( bad.isEmpty(), "missing, or with an em dash: " + bad );
+		assertTrue( TEXT.getProperty( "labyrinth.deerbehaviour.rooted", "" ).contains( "takes root" ) );
+		assertTrue( TEXT.getProperty( "labyrinth.lairlevel.flame_hint", "" ).contains( "altar" ), "the flame comes from his altar now" );
+		assertTrue( TEXT.getProperty( "labyrinth.deerbehaviour.flame_known", "" ).contains( "Liquid Flame" ) );
+		assertTrue( TEXT.getProperty( "labyrinth.deerbehaviour.grove_burns", "" ).contains( "open to your blade" ) );
+		assertEquals( "the stag's altar", TEXT.getProperty( "labyrinth.lairlevel.deer_altar_name" ) );
 	}
 
 	//Build B of the Sacred Deer fight: his beam and arc lines, and the two damage sources.

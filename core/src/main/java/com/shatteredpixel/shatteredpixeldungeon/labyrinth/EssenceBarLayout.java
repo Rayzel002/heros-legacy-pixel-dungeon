@@ -81,8 +81,31 @@ public final class EssenceBarLayout {
 		return barTop + index * ( ICON_SIZE + GAP );
 	}
 
-	//The debug button sits beside the bar, on the side with room, at the bar's top.
-	public static float debugX( boolean flipTags, float insetLeft ) {
-		return flipTags ? insetLeft + MARGIN : insetLeft + MARGIN + PILL_WIDTH + GAP;
+	public static final float DEBUG_WIDTH = 30f;
+	public static final float DEBUG_HEIGHT = 14f;
+	//Toolbar.java: btnInventory is built 24 x 26 and the toolbar takes its height. Within BOTTOM_RESERVE_DEFAULT (51)
+	//that leaves 25 for the 3 line game log above it.
+	public static final float TOOLBAR_HEIGHT = 26f;
+	//GameScene.create: the compact status pane is 39 tall at the bottom (lifted by the Soul Power strip); the
+	//5 line log sits above it, which is the rest of BOTTOM_RESERVE_COMPACT (76).
+	public static final float STATUS_HEIGHT = 39f;
+	//Tag.SIZE: the attack, loot, action and resume tags are 24 wide and stack on the flipped-tags side.
+	public static final float TAG_SIZE = 24f;
+
+	//Left edge of the debug button. Default interface: on the essence bar's side (the tags take the other side, above
+	//the toolbar). Compact interfaces: the status pane fills the bottom left whatever the tag side, so the button
+	//stays left, and clear of the tag column when the tags are flipped onto that side. The toolbar flip does not
+	//matter: the button sits above the whole toolbar row.
+	public static float debugX( boolean flipTags, int interfaceSize, float screenWidth, float insetLeft, float insetRight ) {
+		if (interfaceSize == 0) return xFor( flipTags, screenWidth, insetLeft, insetRight, DEBUG_WIDTH );
+		return flipTags ? insetLeft + TAG_SIZE + GAP : insetLeft + MARGIN;
+	}
+
+	//Top edge of the debug button: the top of the strip between the essence column limit and the toolbar (or status
+	//pane), so it covers the oldest, fading game log lines rather than the newest. Never lower than the row below.
+	public static float debugTop( float screenHeight, int interfaceSize, float insetBottom, float statusLift ) {
+		float rowTop = interfaceSize == 0 ? screenHeight - TOOLBAR_HEIGHT - insetBottom
+				: screenHeight - STATUS_HEIGHT - statusLift - insetBottom;
+		return Math.min( bottomLimit( screenHeight, interfaceSize ) + GAP, rowTop - DEBUG_HEIGHT );
 	}
 }

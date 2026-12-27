@@ -92,6 +92,11 @@ public enum BeastKind {
 		return MAX_ARMOR;
 	}
 
+	//Fire never burns the Sacred Deer: the sacred flame sets his grove alight, not him (Lamprey: immunities.add( Burning.class )).
+	public boolean immuneToBurning() {
+		return this == SACRED_DEER;
+	}
+
 	public EssenceType[] aspects() {
 		return aspects.clone();
 	}

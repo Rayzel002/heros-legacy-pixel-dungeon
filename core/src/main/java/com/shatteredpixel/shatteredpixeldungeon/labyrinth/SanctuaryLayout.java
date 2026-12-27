@@ -187,7 +187,7 @@ public class SanctuaryLayout {
 	private static final String[] DEER = {
 			"###############",
 			"####.......####",
-			"##...........##",
+			"##..........A##",
 			"#...d.....d...#",
 			"#.............#",
 			"#.............#",
@@ -220,6 +220,16 @@ public class SanctuaryLayout {
 		return lane;
 	}
 
+	//The cells nothing is born or called on: the door lane and the altar (the deer's lair only; empty elsewhere).
+	public static int[] keepClear( int lair ) {
+		int[] lane = doorLane( lair );
+		int altar = flameCell( lair );
+		if (altar < 0) return lane;
+		int[] cells = java.util.Arrays.copyOf( lane, lane.length + 1 );
+		cells[lane.length] = altar;
+		return cells;
+	}
+
 	//Unwired since revision 6 (the map has no crystals; the classes stay so old saves load): none.
 	public static int[] crystalCells( int lair ) {
 		return lair == DeerRules.LAIR ? findAll( DEER, 'C' ) : new int[0];
@@ -230,7 +240,7 @@ public class SanctuaryLayout {
 		return lair == DeerRules.LAIR ? findAll( DEER, ',', 'V' ) : new int[0];
 	}
 
-	//Unwired since revision 6: -1 (no sacred Liquid Flame in phase one).
+	//Phase two: the deer's altar (PEDESTAL), in the top right corner of his cavern, where the sacred Liquid Flame is lit; -1 elsewhere.
 	public static int flameCell( int lair ) {
 		if (lair != DeerRules.LAIR) return -1;
 		for (String row : DEER) if (row.indexOf( 'A' ) >= 0) return find( DEER, 'A' );

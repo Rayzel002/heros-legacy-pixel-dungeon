@@ -29,6 +29,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Beam;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
@@ -82,10 +84,14 @@ public class DeerBehaviour implements BeastBehaviour {
 	private static final AtomicInteger debugFawns = new AtomicInteger();
 	private static final AtomicInteger debugMirrors = new AtomicInteger();
 	private static final AtomicInteger debugCalls = new AtomicInteger();
+	private static final AtomicInteger debugPhaseTwo = new AtomicInteger();
+	private static final AtomicInteger debugBurns = new AtomicInteger();
+	private static final AtomicInteger debugRefills = new AtomicInteger();
 
 	private final GazeClock gaze = new GazeClock();
 	private final MirrorField mirrors = new MirrorField();
 	private final FawnCall call = new FawnCall();
+	private final DeerGrove grove = new DeerGrove();
 	private GazeArena arena;
 	private boolean[] frozen;
 	private int wait = DeerRules.THRUST_EVERY;
@@ -116,9 +122,11 @@ public class DeerBehaviour implements BeastBehaviour {
 		if (cancelIfStunned( beast )) return true;
 		resyncOnce( beast, hero );
 		fawnsHeld = DeerRules.fawnsHeld( gaze.graceLeft, true );
-		takeDebugRequests( hero );
+		takeDebugRequests( beast, hero );
+		if (!debugFreeze) landGaze( beast, hero );
+		//his grove runs even while the light is frozen for debugging
+		grove.turn( beast, arena() );
 		if (!debugFreeze) {
-			landGaze( beast, hero );
 			fawnCallTurn( hero );
 			warnGaze( beast, hero );
 		}
@@ -251,9 +259,9 @@ public class DeerBehaviour implements BeastBehaviour {
 		boolean pending = call.pending();
 		int alive = fawnCount();
 		boolean occupied = pending && Actor.findChar( call.pendingCell() ) != null;
-		boolean mayCall = !pending && alive < DeerRules.MAX_FAWNS && call.clock() >= DeerRules.FAWN_CALL_TURNS - 1;
+		boolean mayCall = !pending && alive < DeerRules.MAX_FAWNS && call.clock() >= DeerRules.callTurns( grove.shifted() ) - 1;
 		int[] candidates = mayCall ? FawnCall.candidates( arena(), occupiedCells() ) : new int[0];
-		FawnCall.Outcome outcome = call.turn( alive, occupied, candidates, Random.Int( Integer.MAX_VALUE ) );
+		FawnCall.Outcome outcome = call.turn( alive, occupied, candidates, Random.Int( Integer.MAX_VALUE ), DeerRules.callTurns( grove.shifted() ) );
 		switch (outcome.kind) {
 			case WARN:
 				if (Dungeon.level.heroFOV[outcome.cell]) {
@@ -323,7 +331,7 @@ public class DeerBehaviour implements BeastBehaviour {
 		Level level = Dungeon.level;
 		boolean visible = level.heroFOV[beast.pos] && hero.invisible <= 0;
 		boolean adjacent = level.adjacent( beast.pos, hero.pos );
-		boolean thrust = DeerRules.choose( visible, adjacent, wait ) == DeerRules.Turn.THRUST;
+		boolean thrust = DeerRules.choose( visible, adjacent, wait, grove.scorched() ) == DeerRules.Turn.THRUST;
 		wait = DeerRules.nextWait( thrust, wait );
 		if (thrust) return false;
 		beast.spendTurn( Actor.TICK );
@@ -410,7 +418,7 @@ public class DeerBehaviour implements BeastBehaviour {
 		Level level = Dungeon.level;
 		if (arena == null || arena.width * arena.height != level.length()) {
 			arena = new GazeArena( SanctuaryLayout.beastCell( LAIR ), level.width(), level.height(), level.solid,
-					SanctuaryLayout.gazeRoom( LAIR ), SanctuaryLayout.doorLane( LAIR ) );
+					SanctuaryLayout.gazeRoom( LAIR ), SanctuaryLayout.keepClear( LAIR ) );
 		}
 		return arena;
 	}
@@ -470,7 +478,31 @@ public class DeerBehaviour implements BeastBehaviour {
 		debugCalls.incrementAndGet();
 	}
 
-	private void takeDebugRequests( Hero hero ) {
+	static void requestPhaseTwo() {
+		debugPhaseTwo.incrementAndGet();
+	}
+
+	static void requestBurnGrove() {
+		debugBurns.incrementAndGet();
+	}
+
+	static void requestRefillAltar() {
+		debugRefills.incrementAndGet();
+	}
+
+	private void takeDebugRequests( SacredBeast beast, Hero hero ) {
+		while (debugPhaseTwo.get() > 0) {
+			debugPhaseTwo.decrementAndGet();
+			beast.HP = Math.min( beast.HP, DeerRules.PHASE_TWO_HP );
+		}
+		while (debugBurns.get() > 0) {
+			debugBurns.decrementAndGet();
+			GameScene.add( Blob.seed( beast.pos, 4, Fire.class ) );
+		}
+		while (debugRefills.get() > 0) {
+			debugRefills.decrementAndGet();
+			grove.refill();
+		}
 		while (debugSkips.get() > 0) {
 			debugSkips.decrementAndGet();
 			gaze.skip();
@@ -524,6 +556,12 @@ public class DeerBehaviour implements BeastBehaviour {
 		return frozen;
 	}
 
+	//Phase two: he is enraged (his boss bar bleeds) once he has shifted.
+	@Override
+	public boolean enraged( SacredBeast beast ) {
+		return grove.shifted();
+	}
+
 	//The game clock was pulled back (Actor.fixTime): a warned octant moves with it (it is never kept across a save).
 	void fixTime( float decrement ) {
 		gaze.shiftTime( decrement );
@@ -534,6 +572,7 @@ public class DeerBehaviour implements BeastBehaviour {
 		gaze.storeInBundle( bundle );
 		mirrors.storeInBundle( bundle );
 		call.storeInBundle( bundle );
+		grove.storeInBundle( bundle );
 		bundle.put( WAIT, wait );
 	}
 
@@ -543,6 +582,7 @@ public class DeerBehaviour implements BeastBehaviour {
 		gaze.restoreFromBundle( bundle );
 		mirrors.restoreFromBundle( bundle );
 		call.restoreFromBundle( bundle );
+		grove.restoreFromBundle( bundle );
 		wait = bundle.contains( WAIT ) ? Math.max( 0, Math.min( DeerRules.THRUST_EVERY, bundle.getInt( WAIT ) ) ) : DeerRules.THRUST_EVERY;
 		synced = false;
 		shownShadows = null;

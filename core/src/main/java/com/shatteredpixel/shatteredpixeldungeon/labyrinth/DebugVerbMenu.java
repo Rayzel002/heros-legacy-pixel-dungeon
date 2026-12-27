@@ -55,7 +55,7 @@ final class DebugVerbMenu {
 	}
 
 	static void open() {
-		int count = MONSTERS.length + 3;
+		int count = MONSTERS.length + 4;
 		String[] labels = new String[count];
 		Runnable[] actions = new Runnable[count];
 		for (int i = 0; i < MONSTERS.length; i++) {
@@ -69,6 +69,8 @@ final class DebugVerbMenu {
 		actions[MONSTERS.length + 1] = () -> BrandVerb.brand( Dungeon.hero, BrandFamily.SNAKE, BrandRules.MAX_STACKS );
 		labels[MONSTERS.length + 2] = Messages.get( DebugVerbMenu.class, "bone" );
 		actions[MONSTERS.length + 2] = DebugVerbMenu::pickBoneTarget;
+		labels[MONSTERS.length + 3] = Messages.get( DebugMenu.class, "magic_caster" );
+		actions[MONSTERS.length + 3] = DebugWarrior::spawnCaster;
 		DebugPager.show( Messages.get( DebugVerbMenu.class, "title" ), Messages.get( DebugVerbMenu.class, "body" ), labels, actions );
 	}
 

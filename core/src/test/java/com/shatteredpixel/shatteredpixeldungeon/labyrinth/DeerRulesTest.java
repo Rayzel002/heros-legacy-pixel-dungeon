@@ -33,6 +33,22 @@ import org.junit.jupiter.api.Test;
 class DeerRulesTest {
 
 	@Test
+	void groveConstantsPositive() {
+		assertTrue( DeerRules.GROVE_HEAL > 0 && DeerRules.GROVE_GROW_TURNS > 0 && DeerRules.GROVE_RADIUS > 0 );
+		assertTrue( DeerRules.GROVE_REGROW_DELAY > 0 && DeerRules.ALTAR_RELIGHT_TURNS > 0 && DeerRules.ALTAR_FIRST_DELAY > 0 );
+		assertEquals( 1, DeerRules.MAX_FLAMES );
+		assertEquals( 10, DeerRules.ALTAR_RELIGHT_TURNS );
+		assertEquals( 3, DeerRules.GROVE_RADIUS );
+	}
+
+	@Test
+	void phaseTwoHpIsHalf() {
+		assertEquals( DeerRules.HP / 2, DeerRules.PHASE_TWO_HP );
+		assertEquals( 21, DeerRules.PHASE_TWO_HP );
+		assertEquals( DeerRules.PHASE_TWO_HP, DeerRules.GROVE_HEAL_CAP, "Ray: the grove never heals him back into phase one" );
+	}
+
+	@Test
 	void deerNeverStepsTowardTheHero() {
 		//every state of the world: the only things he ever does are thrust or stand
 		for (int wait = 0; wait <= 4; wait++) {

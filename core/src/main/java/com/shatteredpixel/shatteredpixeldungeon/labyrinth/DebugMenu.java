@@ -51,6 +51,7 @@ import com.watabou.input.KeyEvent;
 import com.watabou.noosa.Game;
 import com.watabou.utils.DeviceCompat;
 import com.watabou.utils.PathFinder;
+import com.watabou.utils.RectF;
 import com.watabou.utils.Signal;
 
 import java.util.ArrayList;
@@ -60,8 +61,6 @@ import java.util.ArrayList;
 public class DebugMenu {
 
 	private static final int TEST_KIT_UPGRADES = 3;
-	private static final int BUTTON_WIDTH = 30;
-	private static final int BUTTON_HEIGHT = 14;
 	//False hides the on-screen DEBUG button (for recording gameplay); F9 / backtick still open the menu.
 	private static final boolean SHOW_BUTTON = true;
 
@@ -86,7 +85,8 @@ public class DebugMenu {
 		if (SHOW_BUTTON) addButton();
 	}
 
-	//Left edge, beside the essence bar's pill: clear of the status pane (top left), quickslots (bottom) and menu (top right).
+	//Bottom left (the essence bar's side on the default interface), in the strip just above the toolbar and clear of
+	//the essence column. The numbers and why are in EssenceBarLayout.debugX / debugTop.
 	private static void addButton() {
 		if (!(Game.scene() instanceof GameScene) || PixelScene.uiCamera == null) return;
 		RedButton button = new RedButton( Messages.get( DebugMenu.class, "button" ), 6 ) {
@@ -96,133 +96,147 @@ public class DebugMenu {
 			}
 		};
 		button.camera = PixelScene.uiCamera;
-		float insetLeft = ( (PixelScene) Game.scene() ).getCommonInsets().left;
-		button.setRect( EssenceBarLayout.debugX( SPDSettings.flipTags(), insetLeft ),
-				EssenceBarLayout.topFor( SPDSettings.interfaceSize(), SPDSettings.flipTags() ), BUTTON_WIDTH, BUTTON_HEIGHT );
+		RectF insets = ( (PixelScene) Game.scene() ).getCommonInsets();
+		int interfaceSize = SPDSettings.interfaceSize();
+		button.setRect( EssenceBarLayout.debugX( SPDSettings.flipTags(), interfaceSize, PixelScene.uiCamera.width,
+						insets.left, insets.right ),
+				EssenceBarLayout.debugTop( PixelScene.uiCamera.height, interfaceSize, insets.bottom,
+						SoulPowerBar.paneLift( true ) ),
+				EssenceBarLayout.DEBUG_WIDTH, EssenceBarLayout.DEBUG_HEIGHT );
 		Game.scene().add( button );
 	}
 
 	private static boolean open() {
 		if (!DeviceCompat.isDebug() || !(Game.scene() instanceof GameScene)) return false;
 		if (GameScene.showingWindow() || Dungeon.hero == null || Dungeon.level == null) return false;
-		page( "title", mainLabels(), mainActions(), null );
+		openMain();
 		return true;
 	}
 
-	private static String[] mainLabels() {
-		return new String[]{ msg( "page_floors" ), msg( "page_travel" ), msg( "page_hero" ), msg( "page_monsters" ) };
+	//The main page: one row per themed page, then "Repeat: ..." LAST once something has run (so adding it never shifts
+	//the page rows, and a tap meant for a page can not rerun a destructive action). Also where Back lands.
+	static void openMain() {
+		boolean folded = DebugPages.spawnFolded( DebugPager.maxRows() );
+		DebugPages.Page[] links = DebugPages.mainLinks( folded );
+		boolean repeat = DebugRepeat.has();
+		String[] labels = new String[links.length + ( repeat ? 1 : 0 )];
+		Runnable[] actions = new Runnable[labels.length];
+		for (int i = 0; i < links.length; i++) {
+			final DebugPages.Page target = links[i];
+			labels[i] = msg( DebugPages.titleKey( target, folded ) );
+			actions[i] = () -> openPage( target );
+		}
+		if (repeat) {
+			labels[links.length] = msg( "repeat", DebugRepeat.label() );
+			actions[links.length] = DebugRepeat::repeat;
+		}
+		DebugPager.show( msg( "title" ), msg( "body" ), labels, actions, null, null );
 	}
 
-	private static Runnable[] mainActions() {
-		return new Runnable[]{
-				() -> page( "page_floors", floorLabels(), floorActions(), null ),
-				DebugMenu::openTravel,
-				() -> page( "page_hero", heroLabels(), heroActions(), null ),
-				DebugVerbMenu::open };
-	}
-
-	private static void page( String titleKey, String[] labels, Runnable[] actions, boolean[] enabled ) {
-		DebugPager.show( msg( titleKey ), msg( "body" ), labels, actions, enabled );
-	}
-
-	private static void openTravel() {
-		boolean[] flags = { true, backAvailable(), true, hasExit(), strongest() != null, portalCell() != -1 };
-		page( "travel", travelLabels(), travelActions(), flags );
+	private static void openPage( DebugPages.Page page ) {
+		if (page == DebugPages.Page.SPAWN) {
+			DebugVerbMenu.open();
+			return;
+		}
+		boolean folded = DebugPages.spawnFolded( DebugPager.maxRows() );
+		String[] ids = DebugPages.ids( page, folded );
+		String[] labels = new String[ids.length];
+		Runnable[] actions = new Runnable[ids.length];
+		boolean[] enabled = new boolean[ids.length];
+		for (int i = 0; i < ids.length; i++) {
+			final String plain = plainLabel( ids[i] );
+			labels[i] = isHere( ids[i] ) ? msg( "here", plain ) : plain;
+			final Runnable action = action( ids[i] );
+			//Repeat remembers the plain label, never the "(here)" mark of the floor it was picked on
+			actions[i] = () -> DebugRepeat.run( plain, action );
+			enabled[i] = enabled( ids[i] );
+		}
+		DebugPager.show( msg( DebugPages.titleKey( page, folded ) ), "", labels, actions, enabled );
 	}
 
 	private static String msg( String key, Object... args ) {
 		return Messages.get( DebugMenu.class, key, args );
 	}
 
-	private static String[] floorLabels() {
-		ArrayList<String> out = new ArrayList<>();
-		for (int depth : DebugJump.targets()) {
-			out.add( msg( "jump_" + DebugJump.labelKey( depth ), depth ) );
+	private static String plainLabel( String id ) {
+		return msg( DebugPages.runtimeLabelKey( id, bossPresent() ), DebugPages.isFloorId( id ) ? DebugPages.depthOf( id ) : 0 );
+	}
+
+	private static boolean isHere( String id ) {
+		return DebugPages.isFloorId( id ) && Dungeon.branch == 0 && Dungeon.depth == DebugPages.depthOf( id );
+	}
+
+	//Only the teleports can be unavailable (nothing to go back to, no exit, no enemy, no portal).
+	private static boolean enabled( String id ) {
+		switch (id) {
+			case "tp_back":      return backAvailable();
+			case "tp_exit":      return hasExit();
+			case "tp_strongest": return strongest() != null;
+			case "tp_portal":    return portalCell() != -1;
+			default:             return true;
 		}
-		out.add( msg( "jump_hub" ) );
-		out.add( msg( "jump_lair1" ) );
-		out.add( msg( "jump_lair4" ) );
-		out.add( msg( "sanctuary_reset" ) );
-		return out.toArray( new String[0] );
 	}
 
-	private static Runnable[] floorActions() {
-		int[] targets = DebugJump.targets();
-		Runnable[] out = new Runnable[targets.length];
-		for (int i = 0; i < targets.length; i++) {
-			final int depth = targets[i];
-			out[i] = () -> jumpTo( depth );
+	//One line per entry. An id missing here fails loudly the moment its page opens.
+	private static Runnable action( String id ) {
+		if (DebugPages.isFloorId( id )) {
+			final int depth = DebugPages.depthOf( id );
+			return () -> jumpTo( depth );
 		}
-		//the Sanctuary entries come last
-		out = java.util.Arrays.copyOf( out, targets.length + 4 );
-		out[targets.length] = DebugMenu::jumpToHub;
-		out[targets.length + 1] = DebugMenu::jumpToMotherLair;
-		out[targets.length + 2] = () -> jumpToLair( DeerRules.LAIR );
-		out[targets.length + 3] = DebugMenu::resetSanctuary;
-		return out;
-	}
+		switch (id) {
+			case "spawn_monster":    return DebugVerbMenu::open;
+			case "jump_hub":         return DebugMenu::jumpToHub;
+			case "jump_lair1":       return DebugMenu::jumpToMotherLair;
+			case "jump_lair4":       return () -> jumpToLair( DeerRules.LAIR );
+			case "sanctuary_reset":  return DebugMenu::resetSanctuary;
 
-	private static String[] travelLabels() {
-		return new String[]{ msg( "tp_tap" ), msg( "tp_back" ), msg( "tp_start" ), msg( "tp_exit" ),
-				msg( DebugJump.strongestLabelKey( bossPresent() ) ), msg( "tp_portal" ) };
-	}
+			case "tp_tap":           return DebugMenu::pickCell;
+			case "tp_back":          return DebugMenu::teleportBack;
+			case "tp_start":         return () -> teleportNear( Dungeon.level.entrance() );
+			case "tp_exit":          return () -> teleportNear( Dungeon.level.exit() );
+			case "tp_strongest":     return () -> teleportNear( bossCell() );
+			case "tp_portal":        return () -> teleportTo( portalCell() );
 
-	private static Runnable[] travelActions() {
-		return new Runnable[]{
-				DebugMenu::pickCell,
-				DebugMenu::teleportBack,
-				() -> teleportNear( Dungeon.level.entrance() ),
-				() -> teleportNear( Dungeon.level.exit() ),
-				() -> teleportNear( bossCell() ),
-				() -> teleportTo( portalCell() ) };
-	}
+			case "level1":           return () -> levelUp( Dungeon.hero, 1 );
+			case "level5":           return () -> levelUp( Dungeon.hero, 5 );
+			case "set_level":        return DebugWarrior::openLevelPage;
+			case "heal":             return () -> heal( Dungeon.hero );
+			case "upgrade":          return () -> give( new ScrollOfUpgrade() );
+			case "strength":         return () -> give( new PotionOfStrength() );
+			case "kit":              return DebugMenu::giveKit;
+			case "tengu_mask":       return DebugWarrior::giveMask;
+			case "magic_bolt":       return DebugWarrior::magicBolt;
 
-	private static String[] heroLabels() {
-		return new String[]{ msg( "level1" ), msg( "level5" ), msg( "heal" ), msg( "kill" ), msg( "reveal" ),
-				msg( "upgrade" ), msg( "strength" ), msg( "kit" ), msg( "essence" ), msg( "random_essence" ), msg( "remove_essence" ),
-				msg( "pool" ), msg( "pool_empty" ), msg( "clear_essences" ), msg( "cycle_tier" ), msg( "open_prison" ),
-				msg( "corruption_up" ), msg( "corruption_down" ), msg( "pool_cleanse" ), msg( "mother_wake" ),
-				msg( "mother_seal" ), msg( "set_level" ), msg( "tengu_mask" ), msg( "magic_caster" ),
-				msg( "magic_bolt" ), msg( "deer_retry" ), msg( "deer_gaze_freeze" ), msg( "deer_skip_octant" ),
-				msg( "deer_charge_all" ), msg( "give_flame" ), msg( "deer_spawn_fawn" ),
-				msg( "deer_mirror_here" ), msg( "deer_call_now" ) };
-	}
+			case "essence":          return DebugEssenceMenu::give;
+			case "random_essence":   return DebugEssenceMenu::random;
+			case "remove_essence":   return DebugEssenceMenu::remove;
+			case "pool":             return DebugEssenceMenu::fillPool;
+			case "pool_empty":       return DebugEssenceMenu::emptyPool;
+			case "clear_essences":   return DebugEssenceMenu::clearAll;
 
-	private static Runnable[] heroActions() {
-		return new Runnable[]{
-				() -> levelUp( Dungeon.hero, 1 ),
-				() -> levelUp( Dungeon.hero, 5 ),
-				() -> heal( Dungeon.hero ),
-				DebugMenu::killAll,
-				DebugMenu::reveal,
-				() -> give( new ScrollOfUpgrade() ),
-				() -> give( new PotionOfStrength() ),
-				DebugMenu::giveKit,
-				DebugEssenceMenu::give,
-				DebugEssenceMenu::random,
-				DebugEssenceMenu::remove,
-				DebugEssenceMenu::fillPool,
-				DebugEssenceMenu::emptyPool,
-				DebugEssenceMenu::clearAll,
-				DebugMenu::nextCycleTier,
-				DebugMenu::togglePrison,
-				() -> stepCorruption( 1 ),
-				() -> stepCorruption( -1 ),
-				DrownedShrine::cleanseAll,
-				DrownedShrine::wakeMother,
-				DrownedShrine::breakSeal,
-				DebugWarrior::openLevelPage,
-				DebugWarrior::giveMask,
-				DebugWarrior::spawnCaster,
-				DebugWarrior::magicBolt,
-				DebugMenu::deerRetry,
-				DebugDeer::toggleFreeze,
-				DebugDeer::skipOctant,
-				DebugDeer::chargeAll,
-				DebugDeer::giveFlame,
-				DebugDeer::spawnFawn,
-				DebugDeer::mirrorHere,
-				DebugDeer::callNow };
+			case "kill":             return DebugMenu::killAll;
+			case "reveal":           return DebugMenu::reveal;
+			case "cycle_tier":       return DebugMenu::nextCycleTier;
+			case "open_prison":      return DebugMenu::togglePrison;
+			case "corruption_up":    return () -> stepCorruption( 1 );
+			case "corruption_down":  return () -> stepCorruption( -1 );
+
+			case "mother_wake":      return DrownedShrine::wakeMother;
+			case "mother_seal":      return DrownedShrine::breakSeal;
+			case "pool_cleanse":     return DrownedShrine::cleanseAll;
+			case "deer_retry":       return DebugMenu::deerRetry;
+			case "deer_gaze_freeze": return DebugDeer::toggleFreeze;
+			case "deer_skip_octant": return DebugDeer::skipOctant;
+			case "deer_charge_all":  return DebugDeer::chargeAll;
+			case "give_flame":       return DebugDeer::giveFlame;
+			case "deer_spawn_fawn":  return DebugDeer::spawnFawn;
+			case "deer_mirror_here": return DebugDeer::mirrorHere;
+			case "deer_call_now":    return DebugDeer::callNow;
+			case "deer_phase_two":   return DebugDeer::phaseTwo;
+			case "deer_burn_grove":  return DebugDeer::burnGrove;
+			case "deer_refill_altar":return DebugDeer::refillAltar;
+			default: throw new IllegalStateException( "No debug action for entry " + id );
+		}
 	}
 
 	//Same path as DiveDeath's trip home: RETURN mode, arriving on the entrance (pos -1) of dungeon floors.

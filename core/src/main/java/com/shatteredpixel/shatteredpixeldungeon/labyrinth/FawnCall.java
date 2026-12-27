@@ -91,10 +91,15 @@ public class FawnCall {
 	//One deer turn. fawnsAlive: fawns on the level now. pendingOccupied: a body stands on the warned cell. candidates: the cells a call
 	//may use now; pick: any non-negative number that chooses among them.
 	Outcome turn( int fawnsAlive, boolean pendingOccupied, int[] candidates, int pick ) {
+		return turn( fawnsAlive, pendingOccupied, candidates, pick, DeerRules.FAWN_CALL_TURNS );
+	}
+
+	//The same with the call clock's length given (phase two calls sooner).
+	Outcome turn( int fawnsAlive, boolean pendingOccupied, int[] candidates, int pick, int callTurns ) {
 		if (pending()) return pendingTurn( pendingOccupied );
 		if (fawnsAlive >= DeerRules.MAX_FAWNS) return NOTHING;
-		clock = Math.min( DeerRules.FAWN_CALL_TURNS, clock + 1 );
-		if (clock < DeerRules.FAWN_CALL_TURNS) return NOTHING;
+		clock = Math.min( callTurns, clock + 1 );
+		if (clock < callTurns) return NOTHING;
 		int[] usable = without( candidates, blockedCell );
 		blockedCell = -1;
 		if (usable.length == 0) return NOTHING;
