@@ -43,7 +43,7 @@ class DebugPagesTest {
 			"magic_bolt", "deer_retry", "deer_gaze_freeze", "deer_skip_octant", "deer_charge_all", "give_flame",
 			"deer_spawn_fawn", "deer_mirror_here", "deer_call_now", "deer_phase_two", "deer_burn_grove", "deer_refill_altar",
 			"jump_town", "jump_floor", "jump_boss", "jump_hub", "jump_lair1", "jump_lair4", "sanctuary_reset",
-			"tp_tap", "tp_back", "tp_start", "tp_exit", "tp_strongest", "tp_portal" };
+			"tp_tap", "tp_back", "tp_start", "tp_exit", "tp_strongest", "tp_portal", "ui_inspector" };
 
 	private static List<String> allLeafIds() {
 		return allLeafIds( false );

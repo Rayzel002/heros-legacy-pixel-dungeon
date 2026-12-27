@@ -23,6 +23,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -110,66 +111,82 @@ class EssenceBarLayoutTest {
 		assertEquals( EssenceBarLayout.ICON_SIZE + EssenceBarLayout.GAP, right0 - right1, 0.001f );
 	}
 
-	//Heights below are the 720px landscape phone at zoom 4: 180 game pixels tall, 320 wide.
-	private static final float H = 180f;
-	private static final float W = 320f;
+	//Game-pixel screens: 400x180 is a 21:9 phone at interface size 0 (zoom 6), 480x216 is the compact interface.
+	private static final float[][] LANDSCAPE = { { 400, 180 }, { 480, 216 }, { 360, 160 } };
 
 	@Test
-	void debugButtonIsOnTheEssenceBarSideOfTheDefaultInterface() {
-		assertEquals( 2, EssenceBarLayout.debugX( false, 0, W, 0, 0 ), 0.001f );
-		assertEquals( 12, EssenceBarLayout.debugX( false, 0, W, 10, 4 ), 0.001f );
-		assertEquals( W - 2 - EssenceBarLayout.DEBUG_WIDTH, EssenceBarLayout.debugX( true, 0, W, 0, 0 ), 0.001f );
-		assertEquals( W - 4 - 2 - EssenceBarLayout.DEBUG_WIDTH, EssenceBarLayout.debugX( true, 0, W, 10, 4 ), 0.001f );
+	void portraitIsAWindowTallerThanWideOnTheDefaultInterface() {
+		assertTrue( EssenceBarLayout.isPortrait( 160, 355, 0 ) );
+		assertFalse( EssenceBarLayout.isPortrait( 400, 180, 0 ) );
+		assertFalse( EssenceBarLayout.isPortrait( 180, 400, 1 ) );
+		//a square screen is not wider than tall, so PixelScene.landscape() is false
+		assertTrue( EssenceBarLayout.isPortrait( 160, 160, 0 ) );
 	}
 
 	@Test
-	void compactInterfaceKeepsTheLeftAboveTheStatusPane() {
-		assertEquals( 2, EssenceBarLayout.debugX( false, 1, W, 0, 0 ), 0.001f );
-		assertEquals( 2, EssenceBarLayout.debugX( false, 2, W, 0, 0 ), 0.001f );
+	void landscapeButtonSitsRightOfTheBossBarAtTheTop() {
+		assertEquals( 400 / 2f + 76, EssenceBarLayout.debugX( 400, 180, 0, 0 ), 0.001f );
+		assertEquals( 480 / 2f + 76, EssenceBarLayout.debugX( 480, 216, 1, 0 ), 0.001f );
+		//a tall, narrow screen at the compact interface still counts as landscape; the menu pane clamp wins there
+		assertEquals( 180 - 46 - EssenceBarLayout.DEBUG_WIDTH, EssenceBarLayout.debugX( 180, 400, 1, 0 ), 0.001f );
 	}
 
 	@Test
-	void compactFlippedTagsPushTheButtonPastTheTagColumn() {
-		float x = EssenceBarLayout.debugX( true, 1, W, 6, 0 );
-		assertEquals( EssenceBarLayout.TAG_SIZE + 6 + EssenceBarLayout.GAP, x, 0.001f );
-		assertTrue( x >= EssenceBarLayout.TAG_SIZE + 6 );
+	void landscapeButtonStopsBeforeTheMenuPane() {
+		float x = EssenceBarLayout.debugX( 400, 180, 0, 60 );
+		assertEquals( 400 - 60 - 46 - EssenceBarLayout.DEBUG_WIDTH, x, 0.001f );
+		assertEquals( 400 / 2f + 76, EssenceBarLayout.debugX( 400, 180, 0, 10 ), 0.001f );
 	}
 
 	@Test
-	void debugButtonSitsJustBelowTheEssenceColumnLimit() {
-		for (int size = 0; size <= 2; size++) {
-			assertEquals( EssenceBarLayout.bottomLimit( H, size ) + EssenceBarLayout.GAP,
-					EssenceBarLayout.debugTop( H, size, 0, 0 ), 0.001f );
-		}
+	void landscapeTopIsTwoBelowTheMenuPaneTop() {
+		//GameScene: screentop is the large top inset, minus 1 on interface size 0 when it is 0
+		assertEquals( -1 + 2, EssenceBarLayout.debugTop( 400, 180, 0, 0 ), 0.001f );
+		assertEquals( 0 + 2, EssenceBarLayout.debugTop( 480, 216, 0, 1 ), 0.001f );
+		assertEquals( 9 + 2, EssenceBarLayout.debugTop( 400, 180, 9, 0 ), 0.001f );
 	}
 
 	@Test
-	void debugButtonNeverReachesTheToolbarOrStatusRow() {
-		for (int size = 0; size <= 2; size++) {
-			for (float insetBottom : new float[]{ 0, 6, 20 }) {
-				for (float lift : new float[]{ 0, 12 }) {
-					float top = EssenceBarLayout.debugTop( H, size, insetBottom, lift );
-					float rowTop = size == 0 ? H - EssenceBarLayout.TOOLBAR_HEIGHT - insetBottom
-							: H - EssenceBarLayout.STATUS_HEIGHT - lift - insetBottom;
-					assertTrue( top + EssenceBarLayout.DEBUG_HEIGHT <= rowTop,
-							"size " + size + " inset " + insetBottom + " lift " + lift );
-				}
+	void portraitButtonHugsTheRightEdgeBelowTheDangerIndicator() {
+		assertEquals( 160 - 0 - 32, EssenceBarLayout.debugX( 160, 355, 0, 0 ), 0.001f );
+		assertEquals( 160 - 6 - 32, EssenceBarLayout.debugX( 160, 355, 0, 6 ), 0.001f );
+		//screentop is -1 here; the danger indicator (MenuPane: y 22 + 16 high, from screentop) ends at 37
+		float top = EssenceBarLayout.debugTop( 160, 355, 0, 0 );
+		assertEquals( 40, top, 0.001f );
+		assertTrue( top >= -1 + 21 + 1 + 16 );
+	}
+
+	@Test
+	void portraitButtonClearsTheBossBarAndItsBuffs() {
+		//the size 0 boss bar is 64 wide centred at y screentop+26 (GameScene:487); its buffs end near W/2 + 30
+		for (float width : new float[]{ 135, 160, 180 }) {
+			for (float insetRight : new float[]{ 0, 6 }) {
+				float x = EssenceBarLayout.debugX( width, 355, 0, insetRight );
+				if (insetRight == 0) assertTrue( x >= width / 2f + 32, "W " + width );
+				assertTrue( x + EssenceBarLayout.DEBUG_WIDTH <= width - insetRight );
 			}
 		}
 	}
 
 	@Test
-	void debugButtonFitsInsideTheReservedStripOnAShortScreen() {
-		//the smallest landscape screen the game allows is 160 tall (PixelScene.MIN_HEIGHT_L)
-		float top = EssenceBarLayout.debugTop( 160, 0, 0, 0 );
-		assertTrue( top >= EssenceBarLayout.bottomLimit( 160, 0 ) );
-		assertTrue( top + EssenceBarLayout.DEBUG_HEIGHT <= 160 - EssenceBarLayout.TOOLBAR_HEIGHT );
+	void portraitButtonClearsTheFlippedEssenceBar() {
+		//flipped tags put the bar on the right from y 58 (topFor size 0); the button ends at 40 + 14 = 54
+		float top = EssenceBarLayout.debugTop( 160, 355, 0, 0 );
+		assertTrue( top + EssenceBarLayout.DEBUG_HEIGHT <= EssenceBarLayout.topFor( 0, true ) );
+		assertTrue( top + EssenceBarLayout.DEBUG_HEIGHT <= EssenceBarLayout.topFor( 0, false ) );
 	}
 
 	@Test
-	void reservedStripsMatchTheirParts() {
-		assertEquals( 51f, H - EssenceBarLayout.bottomLimit( H, 0 ), 0.001f );
-		assertTrue( EssenceBarLayout.TOOLBAR_HEIGHT < 51f );
-		assertTrue( EssenceBarLayout.STATUS_HEIGHT < 76f );
+	void landscapeButtonNeverOverlapsTheBossBarItsBuffsOrTheMenuBox() {
+		for (float[] screen : LANDSCAPE) {
+			for (float insetRight : new float[]{ 0, 6, 20 }) {
+				float x = EssenceBarLayout.debugX( screen[0], screen[1], 0, insetRight );
+				//size>0 boss buff block ends at W/2 + 69; the size 0 boss bar ends at W/2 + 32
+				assertTrue( x >= screen[0] / 2f + 69, screen[0] + " inset " + insetRight );
+				//the menu pane with a challenge icon starts at W - iR - 46
+				assertTrue( x + EssenceBarLayout.DEBUG_WIDTH <= screen[0] - insetRight - 46,
+						screen[0] + " inset " + insetRight );
+			}
+		}
 	}
 }

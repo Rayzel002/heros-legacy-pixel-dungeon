@@ -83,29 +83,37 @@ public final class EssenceBarLayout {
 
 	public static final float DEBUG_WIDTH = 30f;
 	public static final float DEBUG_HEIGHT = 14f;
-	//Toolbar.java: btnInventory is built 24 x 26 and the toolbar takes its height. Within BOTTOM_RESERVE_DEFAULT (51)
-	//that leaves 25 for the 3 line game log above it.
-	public static final float TOOLBAR_HEIGHT = 26f;
-	//GameScene.create: the compact status pane is 39 tall at the bottom (lifted by the Soul Power strip); the
-	//5 line log sits above it, which is the rest of BOTTOM_RESERVE_COMPACT (76).
-	public static final float STATUS_HEIGHT = 39f;
-	//Tag.SIZE: the attack, loot, action and resume tags are 24 wide and stack on the flipped-tags side.
-	public static final float TAG_SIZE = 24f;
+	//The boss bar's buff block (interface size > 0) ends at W/2 + 69; the button starts a little right of that.
+	private static final float DEBUG_RIGHT_OF_CENTER = 76f;
+	//The menu pane with a depth or challenge icon starts at about W - insetRight - 46 (GameScene.java:388, MenuPane).
+	private static final float MENU_PANE_REACH = 46f;
+	private static final float TOP_GAP = 2f;
 
-	//Left edge of the debug button. Default interface: on the essence bar's side (the tags take the other side, above
-	//the toolbar). Compact interfaces: the status pane fills the bottom left whatever the tag side, so the button
-	//stays left, and clear of the tag column when the tags are flipped onto that side. The toolbar flip does not
-	//matter: the button sits above the whole toolbar row.
-	public static float debugX( boolean flipTags, int interfaceSize, float screenWidth, float insetLeft, float insetRight ) {
-		if (interfaceSize == 0) return xFor( flipTags, screenWidth, insetLeft, insetRight, DEBUG_WIDTH );
-		return flipTags ? insetLeft + TAG_SIZE + GAP : insetLeft + MARGIN;
+	//Portrait spot P1: the right edge, just under the danger indicator (MenuPane.java:210: y 22..38 from screentop, in the
+	//24 wide right column). The portrait boss bar is 64 wide at W/2 +- 32 and y 26..42 (GameScene.java:487), its buffs end near
+	//W/2 + 30, so x >= W - 32 clears them when W >= 128 (PixelScene.MIN_WIDTH_P is 135). With flipped tags the essence bar
+	//starts at y 58 (topFor), below this button's bottom edge at 54. Tags stack up from the bottom.
+	private static final float PORTRAIT_FROM_RIGHT = 32f;
+	private static final float PORTRAIT_TOP = 41f;
+
+	//PixelScene.landscape(): a wide screen or any compact interface. Everything else is portrait.
+	public static boolean isPortrait( float screenWidth, float screenHeight, int interfaceSize ) {
+		return !( interfaceSize > 0 || screenWidth > screenHeight );
 	}
 
-	//Top edge of the debug button: the top of the strip between the essence column limit and the toolbar (or status
-	//pane), so it covers the oldest, fading game log lines rather than the newest. Never lower than the row below.
-	public static float debugTop( float screenHeight, int interfaceSize, float insetBottom, float statusLift ) {
-		float rowTop = interfaceSize == 0 ? screenHeight - TOOLBAR_HEIGHT - insetBottom
-				: screenHeight - STATUS_HEIGHT - statusLift - insetBottom;
-		return Math.min( bottomLimit( screenHeight, interfaceSize ) + GAP, rowTop - DEBUG_HEIGHT );
+	//Left edge of the debug button. Landscape (spot T1): right of the boss bar and its buffs, never past the menu pane;
+	//the same for every interface size, flipped tags or toolbar. Portrait: spot P1 above.
+	public static float debugX( float screenWidth, float screenHeight, int interfaceSize, float insetRight ) {
+		if (isPortrait( screenWidth, screenHeight, interfaceSize )) return screenWidth - insetRight - PORTRAIT_FROM_RIGHT;
+		return Math.min( screenWidth / 2f + DEBUG_RIGHT_OF_CENTER,
+				screenWidth - insetRight - MENU_PANE_REACH - DEBUG_WIDTH );
+	}
+
+	//Top edge. screentop is what GameScene.create gives the menu pane (the large top inset, one higher on interface size 0
+	//when there is no inset). Landscape sits just under it; portrait sits under the danger indicator (41 below it = 40).
+	public static float debugTop( float screenWidth, float screenHeight, float largeInsetTop, int interfaceSize ) {
+		float screentop = largeInsetTop;
+		if (screentop == 0 && interfaceSize == 0) screentop--;
+		return screentop + ( isPortrait( screenWidth, screenHeight, interfaceSize ) ? PORTRAIT_TOP : TOP_GAP );
 	}
 }

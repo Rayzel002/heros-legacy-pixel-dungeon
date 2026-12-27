@@ -51,6 +51,7 @@ import com.watabou.input.KeyEvent;
 import com.watabou.noosa.Game;
 import com.watabou.utils.DeviceCompat;
 import com.watabou.utils.PathFinder;
+import com.watabou.utils.PlatformSupport;
 import com.watabou.utils.RectF;
 import com.watabou.utils.Signal;
 
@@ -77,18 +78,25 @@ public class DebugMenu {
 		keyListener = new Signal.Listener<KeyEvent>() {
 			@Override
 			public boolean onSignal( KeyEvent event ) {
+				if (!event.pressed && UiInspector.isToggleKey( event.code )) {
+					UiInspector.toggle();
+					return true;
+				}
 				if (event.pressed || !DebugJump.isOpenKey( event.code )) return false;
 				return open();
 			}
 		};
 		KeyEvent.addKeyListener( keyListener );
 		if (SHOW_BUTTON) addButton();
+		UiInspector.reinstall();
 	}
 
-	//Bottom left (the essence bar's side on the default interface), in the strip just above the toolbar and clear of
-	//the essence column. The numbers and why are in EssenceBarLayout.debugX / debugTop.
+	//Top of the screen, in the spot EssenceBarLayout picks for landscape or portrait (numbers and why are there).
 	private static void addButton() {
 		if (!(Game.scene() instanceof GameScene) || PixelScene.uiCamera == null) return;
+		int interfaceSize = SPDSettings.interfaceSize();
+		float width = PixelScene.uiCamera.width;
+		float height = PixelScene.uiCamera.height;
 		RedButton button = new RedButton( Messages.get( DebugMenu.class, "button" ), 6 ) {
 			@Override
 			protected void onClick() {
@@ -96,12 +104,12 @@ public class DebugMenu {
 			}
 		};
 		button.camera = PixelScene.uiCamera;
+		UiConcepts.tag( button, "debug.button" );
 		RectF insets = ( (PixelScene) Game.scene() ).getCommonInsets();
-		int interfaceSize = SPDSettings.interfaceSize();
-		button.setRect( EssenceBarLayout.debugX( SPDSettings.flipTags(), interfaceSize, PixelScene.uiCamera.width,
-						insets.left, insets.right ),
-				EssenceBarLayout.debugTop( PixelScene.uiCamera.height, interfaceSize, insets.bottom,
-						SoulPowerBar.paneLift( true ) ),
+		//the same value GameScene.create uses for the menu pane's top
+		float largeInsetTop = Game.platform.getSafeInsets( PlatformSupport.INSET_LRG ).scale( 1f / PixelScene.defaultZoom ).top;
+		button.setRect( EssenceBarLayout.debugX( width, height, interfaceSize, insets.right ),
+				EssenceBarLayout.debugTop( width, height, largeInsetTop, interfaceSize ),
 				EssenceBarLayout.DEBUG_WIDTH, EssenceBarLayout.DEBUG_HEIGHT );
 		Game.scene().add( button );
 	}
@@ -159,6 +167,7 @@ public class DebugMenu {
 	}
 
 	private static String plainLabel( String id ) {
+		if (id.equals( "ui_inspector" )) return msg( UiInspector.isOn() ? "ui_inspector_on" : "ui_inspector_off" );
 		return msg( DebugPages.runtimeLabelKey( id, bossPresent() ), DebugPages.isFloorId( id ) ? DebugPages.depthOf( id ) : 0 );
 	}
 
@@ -189,6 +198,7 @@ public class DebugMenu {
 			case "jump_lair1":       return DebugMenu::jumpToMotherLair;
 			case "jump_lair4":       return () -> jumpToLair( DeerRules.LAIR );
 			case "sanctuary_reset":  return DebugMenu::resetSanctuary;
+			case "ui_inspector":     return UiInspector::toggle;
 
 			case "tp_tap":           return DebugMenu::pickCell;
 			case "tp_back":          return DebugMenu::teleportBack;

@@ -125,6 +125,7 @@ public class Labyrinth {
 	private static int presentedPos = -1;
 
 	public static void reset() {
+		UiCaptureDriver.recoverEarly();
 		expedition = new Expedition();
 		pendingRemains = null;
 		regions = new RegionState();

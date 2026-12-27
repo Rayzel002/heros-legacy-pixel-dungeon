@@ -38,7 +38,7 @@ final class DebugPages {
 	private static final String[] ESSENCES = { "essence", "random_essence", "remove_essence", "pool", "pool_empty",
 			"clear_essences" };
 	private static final String[] WORLD = { "kill", "reveal", "cycle_tier", "open_prison", "corruption_up",
-			"corruption_down", "sanctuary_reset" };
+			"corruption_down", "sanctuary_reset", "ui_inspector" };
 	private static final String[] BOSSES = { "mother_wake", "mother_seal", "pool_cleanse",
 			"deer_retry", "deer_gaze_freeze", "deer_skip_octant", "deer_charge_all", "give_flame", "deer_spawn_fawn",
 			"deer_mirror_here", "deer_call_now", "deer_phase_two", "deer_burn_grove", "deer_refill_altar" };
