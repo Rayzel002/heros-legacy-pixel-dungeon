@@ -115,11 +115,17 @@ public class TitleScene extends PixelScene {
 		align(title);
 
 		if (landscape()){
-			leftFB = placeTorch(title.x + 30, title.y + 35);
-			rightFB = placeTorch(title.x + title.width - 30, title.y + 35);
+			//Labyrinth hook: torches moved for the Hero's Legacy title
+			//leftFB = placeTorch(title.x + 30, title.y + 35);
+			//rightFB = placeTorch(title.x + title.width - 30, title.y + 35);
+			leftFB = placeTorch(title.x + 45, title.y + 32);
+			rightFB = placeTorch(title.x + title.width - 45, title.y + 32);
 		} else {
-			leftFB = placeTorch(title.x + 16, title.y + 70);
-			rightFB = placeTorch(title.x + title.width - 16, title.y + 70);
+			//Labyrinth hook: torches moved for the Hero's Legacy title
+			//leftFB = placeTorch(title.x + 16, title.y + 70);
+			//rightFB = placeTorch(title.x + title.width - 16, title.y + 70);
+			leftFB = placeTorch(title.x + 12, title.y + 51);
+			rightFB = placeTorch(title.x + title.width - 12, title.y + 51);
 		}
 
 		signs = new Image(BannerSprites.get( landscape() ? BannerSprites.Type.TITLE_GLOW_LAND : BannerSprites.Type.TITLE_GLOW_PORT)){
@@ -212,7 +218,9 @@ public class TitleScene extends PixelScene {
 				ShatteredPixelDungeon.switchScene( AboutScene.class );
 			}
 		};
-		btnAbout.icon(Icons.get(Icons.SHPX));
+		//Labyrinth hook: the About button shows this fork's developer icon, not Shattered's
+		//btnAbout.icon(Icons.get(Icons.SHPX));
+		btnAbout.icon(Icons.get(Icons.CRANE_DEV));
 		add(btnAbout);
 		
 		final int BTN_HEIGHT = 20;

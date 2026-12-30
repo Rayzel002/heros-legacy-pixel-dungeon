@@ -1,4 +1,4 @@
-# Labyrinth PD (working name)
+# Hero's Legacy: Pixel Dungeon
 
 A personal, work-in-progress fork of [Shattered Pixel Dungeon](https://shatteredpixel.com/shatteredpd/) by Evan Debenham, which is itself based on [Pixel Dungeon](https://github.com/00-Evan/pixel-dungeon-gradle) by [Watabou](https://watabou.itch.io/).
 
@@ -14,17 +14,11 @@ Shattered is a traditional roguelike: every run starts from nothing. This fork t
 
 It is an experiment and is unfinished. Things change often, saves break, and nothing here is balanced yet. There are no releases.
 
-## How this fork is made (use of AI)
+## About
 
-This fork is built with heavy use of generative AI (Claude Code). The code, text and pixel art in the fork's own additions are AI-assisted. I direct the work, play every build and decide what stays.
+Developed by Ray, a software developer. AI tools were used to help bring this project to life.
 
-About me: I am a programmer, not a game developer. I have a software background and university-level Java, but no experience making games or drawing. I had ideas I wanted to try on a game I enjoy, and AI is what lets me build a version I can actually play and test.
-
-Shattered Pixel Dungeon itself uses no generative AI, and its developer asks people making their own versions not to use it. I want to be plain that this fork goes against that request. Because of it:
-
-- Please do not contact Shattered's developer about this fork, for help or for bugs. Everything here is my responsibility.
-- Nothing in this fork should be taken as his work or as reflecting his views.
-- If AI-made work is something you avoid, this fork is not for you, and that is a fair choice.
+Please report bugs for this fork here, not to Shattered's developer.
 
 ## Credits and licence
 
@@ -34,7 +28,7 @@ This fork is licensed under the GPLv3, the same as upstream. See [LICENSE.txt](L
 
 ## Contact
 
-Bug reports and questions about this fork: [open an issue here](https://github.com/Rayzel002/labyrinth-pd/issues). Pull requests are not accepted for now.
+Bug reports and questions about this fork: [open an issue here](https://github.com/Rayzel002/heros-legacy-pixel-dungeon/issues). Pull requests are not accepted for now.
 
 ## Building
 

@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.labyrinth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -39,6 +40,7 @@ class EssenceIconsTest {
 
 	private static List<String> frameNames( String file ) throws Exception {
 		List<String> names = new ArrayList<>();
+		assumeTrue( Files.exists( Paths.get( file ) ), "art/ is not in this checkout" );
 		for (String line : Files.readAllLines( Paths.get( file ), StandardCharsets.ISO_8859_1 )) {
 			if (line.startsWith( "frame " )) names.add( line.substring( 6 ).trim() );
 		}

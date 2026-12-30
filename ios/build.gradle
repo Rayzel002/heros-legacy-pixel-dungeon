@@ -25,7 +25,9 @@ task updateRoboVMProps(){
     //parse out just #.#.# from version name, this is an apple requirement
     props.setProperty ('appShortVersionName', (appVersionName =~ /\d+\.\d+\.\d+/)[0])
 
-    props.setProperty ('appMainclass', appPackageName + ".ios.IOSLauncher")
+    //Labyrinth hook: the Java package stays com.shatteredpixel.*, so the launcher class name no longer follows appPackageName
+    //props.setProperty ('appMainclass', appPackageName + ".ios.IOSLauncher")
+    props.setProperty ('appMainclass', "com.shatteredpixel.shatteredpixeldungeon.ios.IOSLauncher")
     props.setProperty ('appExecutable', "IOSLauncher")
 
     file("robovm.properties").withWriter { props.store(it, "Dynamically generated, do not commit to version control!") }

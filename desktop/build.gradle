@@ -20,6 +20,8 @@ tasks.register('debug', JavaExec) {
 
     mainClass = appMainClass
     systemProperty 'Specification-Title', appName
+    //Labyrinth hook: file-safe name for the save folder (the title above has ':' which Windows forbids in paths)
+    systemProperty 'Labyrinth-File-Name', appFileName
     systemProperty 'Implementation-Title', appPackageName
     systemProperty 'Specification-Version', appVersionName + "-INDEV"
     systemProperty 'Implementation-Version', appVersionCode
@@ -40,6 +42,8 @@ tasks.register('release', Jar) {
     manifest {
         attributes 'Main-Class': appMainClass
         attributes 'Specification-Title': appName
+        //Labyrinth hook: file-safe name for the save folder
+        attributes 'Labyrinth-File-Name': appFileName
         attributes 'Implementation-Title': appPackageName
         attributes 'Specification-Version': appVersionName
         attributes 'Implementation-Version': appVersionCode
@@ -66,7 +70,9 @@ runtime {
     jpackage {
         mainClass = appMainClass
         appVersion = (appVersionName =~ /\d+\.\d+\.\d+/)[0]
-        imageName = appName
+        //Labyrinth hook: image name becomes a folder/exe name, so use the file-safe form
+        //imageName = appName
+        imageName = appFileName
     }
 
     if (osName.contains('windows')) {

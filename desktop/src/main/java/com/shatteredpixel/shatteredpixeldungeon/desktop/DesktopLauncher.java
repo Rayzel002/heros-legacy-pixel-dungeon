@@ -39,6 +39,9 @@ import com.watabou.noosa.Game;
 import com.watabou.utils.FileUtils;
 import com.watabou.utils.Point;
 
+import java.io.IOException;
+import java.net.JarURLConnection;
+import java.net.URL;
 import java.util.Locale;
 
 public class DesktopLauncher {
@@ -68,6 +71,19 @@ public class DesktopLauncher {
 			title = DesktopLauncher.class.getPackage().getSpecificationTitle();
 		}
 		
+		//Labyrinth hook: save folders use a file-safe name (the title has ':' which Windows forbids in paths)
+		String fileName = null;
+		try {
+			URL clsRes = DesktopLauncher.class.getResource( DesktopLauncher.class.getSimpleName() + ".class" );
+			if (clsRes != null && clsRes.toString().startsWith( "jar" )) {
+				fileName = ((JarURLConnection) clsRes.openConnection()).getManifest().getMainAttributes().getValue( "Labyrinth-File-Name" );
+			}
+		} catch (IOException e) {
+			//fall through to the system property
+		}
+		if (fileName == null) fileName = System.getProperty( "Labyrinth-File-Name" );
+		if (fileName == null) fileName = title;
+
 		Game.version = DesktopLauncher.class.getPackage().getSpecificationVersion();
 		if (Game.version == null) {
 			Game.version = System.getProperty("Specification-Version");
@@ -103,19 +119,19 @@ public class DesktopLauncher {
 		Files.FileType baseFileType = null;
 		if (SharedLibraryLoader.os == Os.Windows) {
 			if (System.getProperties().getProperty("os.name").equals("Windows XP")) {
-				basePath = "Application Data/." + vendor + "/" + title + "/";
+				basePath = "Application Data/." + vendor + "/" + fileName + "/";
 			} else {
-				basePath = "AppData/Roaming/." + vendor + "/" + title + "/";
+				basePath = "AppData/Roaming/." + vendor + "/" + fileName + "/";
 			}
 			baseFileType = Files.FileType.External;
 		} else if (SharedLibraryLoader.os == Os.MacOsX) {
-			basePath = "Library/Application Support/" + title + "/";
+			basePath = "Library/Application Support/" + fileName + "/";
 			baseFileType = Files.FileType.External;
 		} else if (SharedLibraryLoader.os == Os.Linux) {
 			String XDGHome = System.getenv("XDG_DATA_HOME");
 			if (XDGHome == null) XDGHome = System.getProperty("user.home") + "/.local/share";
 
-			String titleLinux = title.toLowerCase(Locale.ROOT).replace(" ", "-");
+			String titleLinux = fileName.toLowerCase(Locale.ROOT).replace(" ", "-");
 			basePath = XDGHome + "/." + vendor + "/" + titleLinux + "/";
 
 			baseFileType = Files.FileType.Absolute;

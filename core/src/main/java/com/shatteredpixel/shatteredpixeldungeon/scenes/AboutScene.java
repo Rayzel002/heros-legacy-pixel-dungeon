@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Flare;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages; //Labyrinth hook: fork credit text
 import com.shatteredpixel.shatteredpixeldungeon.ui.ExitButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
@@ -64,6 +65,22 @@ public class AboutScene extends PixelScene {
 		Component content = list.content();
 		content.clear();
 
+		//Labyrinth hook: this fork's own credits block comes first, Shattered's stays below it
+		CreditsBlock fork = new CreditsBlock(true, Window.TITLE_COLOR,
+				Messages.get(AboutScene.class, "fork_title"),
+				//Icons.STAIRS.get(),
+				Icons.CRANE_DEV.get(), //Labyrinth hook: Ray's developer icon
+				Messages.get(AboutScene.class, "fork_body"),
+				Messages.get(AboutScene.class, "fork_link"),
+				"https://github.com/Rayzel002/heros-legacy-pixel-dungeon");
+		if (landscape()){
+			//Labyrinth hook: centred on the screen, since this block has no right-hand column beside it
+			fork.setRect((w - 120)/2f, insets.top + 6, 120, 0);
+		} else {
+			fork.setRect((w - fullWidth)/2f, insets.top + 6, 120, 0);
+		}
+		content.add(fork);
+
 		//*** Shattered Pixel Dungeon Credits ***
 
 		CreditsBlock shpx = new CreditsBlock(true, Window.SHPX_COLOR,
@@ -72,12 +89,21 @@ public class AboutScene extends PixelScene {
 				"Developed by: _Evan Debenham_\nBased on Pixel Dungeon's open source",
 				"ShatteredPixel.com",
 				"https://ShatteredPixel.com");
+		//Labyrinth hook: placed below the fork block instead of at the top
+		//if (landscape()){
+		//	shpx.setRect((w - fullWidth)/2f - 6, insets.top + 26, 120, 0);
+		//} else {
+		//	shpx.setRect((w - fullWidth)/2f, insets.top + 6, 120, 0);
+		//}
 		if (landscape()){
-			shpx.setRect((w - fullWidth)/2f - 6, insets.top + 26, 120, 0);
+			//Labyrinth hook: 20px lower in landscape, as upstream, because the right-hand column starts 20px above this block
+			shpx.setRect((w - fullWidth)/2f - 6, fork.bottom() + 32, 120, 0);
 		} else {
-			shpx.setRect((w - fullWidth)/2f, insets.top + 6, 120, 0);
+			shpx.setRect((w - fullWidth)/2f, fork.bottom() + 12, 120, 0);
 		}
 		content.add(shpx);
+		//Labyrinth hook: divider between the fork block and Shattered's, above the right-hand column in landscape
+		addLine(shpx.top() - (landscape() ? 26 : 6), content);
 
 		CreditsBlock aleks = new CreditsBlock(false, Window.SHPX_COLOR,
 				"Splash & Dungeon Art:",
@@ -87,7 +113,9 @@ public class AboutScene extends PixelScene {
 				"https://www.alekskomitov.com/");
 		aleks.setSize(colWidth/2f, 0);
 		if (landscape()){
-			aleks.setPos(shpx.right(), insets.top+6);
+			//Labyrinth hook: keeps the original 20px offset above the Shattered block
+			//aleks.setPos(shpx.right(), insets.top+6);
+			aleks.setPos(shpx.right(), shpx.top() - 20);
 		} else {
 			aleks.setPos(w/2f - colWidth/2f, shpx.bottom()+6);
 		}

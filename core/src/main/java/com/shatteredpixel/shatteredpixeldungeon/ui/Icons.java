@@ -144,6 +144,8 @@ public enum Icons {
 	 * the base icons file, and manage changes to it from upstream
 	 ***********************/
 
+	CRANE_DEV, //Labyrinth hook: Ray's developer icon
+
 	;
 
 	public Image get() {
@@ -455,6 +457,11 @@ public enum Icons {
 			case ALASTAIR:
 				icon.frame( icon.texture.uvRectBySize( 192, 96, 32, 32 ) );
 				icon.scale.set(PixelScene.align(0.49f));
+				break;
+
+			//Labyrinth hook: Ray's developer icon, first slot of the custom sheet
+			case CRANE_DEV:
+				icon.frame( icon.texture.uvRectBySize( 0, 0, 16, 16 ) );
 				break;
 
 		}

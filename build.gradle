@@ -11,11 +11,15 @@ buildscript {
 allprojects {
 
     ext {
-        appName = 'Shattered Pixel Dungeon'
-        appPackageName = 'com.shatteredpixel.shatteredpixeldungeon'
+        //Labyrinth hook: the fork's own identity (display name, file-safe name, package id). Java packages stay com.shatteredpixel.*
+        //appName = 'Shattered Pixel Dungeon'
+        //appPackageName = 'com.shatteredpixel.shatteredpixeldungeon'
+        appName = "Hero's Legacy: Pixel Dungeon"      //shown to the player only (window title, Android label, crash text)
+        appFileName = 'Heros Legacy Pixel Dungeon'    //Labyrinth hook: file-safe form, used for save folders and jpackage image name. No ':' or apostrophe
+        appPackageName = 'com.rayzel.heroslegacy'
         //Labyrinth hook: no email, crash handlers open this GitHub issues page (variable name kept for upstream merges)
         //appDevEmail = 'Evan@ShatteredPixel.com'
-        appDevEmail = 'https://github.com/Rayzel002/labyrinth-pd/issues'
+        appDevEmail = 'https://github.com/Rayzel002/heros-legacy-pixel-dungeon/issues'
 
         //Full releases gets +2 on version code, needed for an F-Droid quirk
         appVersionCode = 937
