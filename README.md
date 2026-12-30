@@ -22,7 +22,7 @@ Please report bugs for this fork here, not to Shattered's developer.
 
 ## Credits and licence
 
-All credit for Shattered Pixel Dungeon goes to Evan Debenham, and for the original Pixel Dungeon to Oleg Dolya (Watabou). Their credits stay in the game. Tile sheets from [Remixed Dungeon](https://github.com/NYRDS/remixed-dungeon) (NYRDS, GPL-3.0) were used as references for some town art.
+All credit for Shattered Pixel Dungeon goes to Evan Debenham, and for the original Pixel Dungeon to Oleg Dolya (Watabou). Their credits stay in the game.
 
 This fork is licensed under the GPLv3, the same as upstream. See [LICENSE.txt](LICENSE.txt).
 
