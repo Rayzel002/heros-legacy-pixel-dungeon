@@ -46,8 +46,12 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
 
             dependencies {
-                releaseImplementation project(':services:updates:githubUpdates')
-                releaseImplementation project(':services:news:shatteredNews')
+                //Labyrinth hook: no update checks against Evan's releases
+                //releaseImplementation project(':services:updates:githubUpdates')
+                releaseImplementation project(':services:updates:debugUpdates')
+                //Labyrinth hook: no news fetched from ShatteredPixel.com
+                //releaseImplementation project(':services:news:shatteredNews')
+                releaseImplementation project(':services:news:debugNews')
             }
         }
     }

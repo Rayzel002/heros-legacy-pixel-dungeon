@@ -13,7 +13,9 @@ allprojects {
     ext {
         appName = 'Shattered Pixel Dungeon'
         appPackageName = 'com.shatteredpixel.shatteredpixeldungeon'
-        appDevEmail = 'Evan@ShatteredPixel.com'
+        //Labyrinth hook: no email, crash handlers open this GitHub issues page (variable name kept for upstream merges)
+        //appDevEmail = 'Evan@ShatteredPixel.com'
+        appDevEmail = 'https://github.com/Rayzel002/labyrinth-pd/issues'
 
         //Full releases gets +2 on version code, needed for an F-Droid quirk
         appVersionCode = 937

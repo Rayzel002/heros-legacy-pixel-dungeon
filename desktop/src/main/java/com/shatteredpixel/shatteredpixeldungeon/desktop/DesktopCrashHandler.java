@@ -88,10 +88,10 @@ public class DesktopCrashHandler implements Thread.UncaughtExceptionHandler {
 		if (error.getMessage().contains("Couldn’t create window")){
 			fullMessage = appName + " was not able to initialize its graphics display, sorry about that!\n\n" +
 					"This usually happens when your graphics card has misconfigured drivers or does not support openGL 2.0+.\n\n" +
-					"If you are certain the game should work on your computer, please message the developer (" + devMailAddress + "):";
+					"If you are certain the game should work on your computer, please report it at " + devMailAddress + " :"; //Labyrinth hook: devMailAddress now holds the GitHub issues URL
 		} else {
 			fullMessage = appName + " has run into an error it cannot recover from and has crashed, sorry about that!\n\n" +
-					"If you could, please email this error message to the developer (" + devMailAddress + "):";
+					"If you could, please report this error message at " + devMailAddress + " :"; //Labyrinth hook: GitHub issues instead of email
 		}
 
 		String gameProperties = "Package: " + vendor;
@@ -132,7 +132,9 @@ public class DesktopCrashHandler implements Thread.UncaughtExceptionHandler {
 			}
 		}
 
-		fullMessage += "\n\n" + "This error info has been copied to your clipboard, would you like to start writing an email to the developer now?";
+		//Labyrinth hook: the button now opens the GitHub issues page
+		//fullMessage += "\n\n" + "This error info has been copied to your clipboard, would you like to start writing an email to the developer now?";
+		fullMessage += "\n\n" + "This error info has been copied to your clipboard. Would you like to open the issues page now and paste it into a new issue?";
 
 		//replace ' and " with similar equivalents as tinyfd hates them for some reason
 		fullMessage = fullMessage.replace('\'', '’');
@@ -148,30 +150,20 @@ public class DesktopCrashHandler implements Thread.UncaughtExceptionHandler {
 		if (TinyFileDialogs.tinyfd_messageBox(appName + " Has Crashed!", fullMessage, "yesno", "error", false)){
 
 			if (devMailAddress.equals("???")){
-				TinyFileDialogs.tinyfd_messageBox("Error", "Dev email isn’t valid!", "ok", "error", false);
+				//Labyrinth hook: no mail is built, the report page is opened in the browser
+				TinyFileDialogs.tinyfd_messageBox("Error", "Report page isn’t valid!", "ok", "error", false);
 			} else {
-				String subject = "Error report for " + appName;
-				String body = "(Add a message describing the error here)\n\nError Info:\n" + emailInfo;
-
-				//we have to change up a bunch of formatting to make it a valid URI. yuck.
-				//this one specifically is done to body only because we DO want : signs initially
-				body = body.replace(":", "%3A");
-
-				String emailURI = "mailto:" + devMailAddress + "?subject=" + subject + "&body=" + body;
-
-				emailURI = emailURI.replace(" ", "%20");
-				emailURI = emailURI.replace("\r\n", "%0D%0A");
-				emailURI = emailURI.replace("\n", "%0D%0A");
-				emailURI = emailURI.replace("!", "%21");
-				emailURI = emailURI.replace("$", "%24");
-				emailURI = emailURI.replace("(", "%28");
-				emailURI = emailURI.replace(")", "%29");
-				emailURI = emailURI.replace("<", "%3C");
-				emailURI = emailURI.replace(">", "%3E");
+				//Labyrinth hook: upstream mailto block, kept commented out so merges stay readable
+				//String subject = "Error report for " + appName;
+				//String body = "(Add a message describing the error here)\n\nError Info:\n" + emailInfo;
+				//body = body.replace(":", "%3A");
+				//String emailURI = "mailto:" + devMailAddress + "?subject=" + subject + "&body=" + body;
+				//(the replace() calls that percent-encode emailURI are omitted here)
+				//try { Desktop.getDesktop().mail(new URI(emailURI)); } catch (Exception e) { ... "Couldn’t open your email application!" }
 				try {
-					Desktop.getDesktop().mail(new URI(emailURI));
+					Desktop.getDesktop().browse(new URI(devMailAddress));
 				} catch (Exception e) {
-					TinyFileDialogs.tinyfd_messageBox("Error", "Couldn’t open your email application!", "ok", "error", false);
+					TinyFileDialogs.tinyfd_messageBox("Error", "Couldn’t open your browser! Report at " + devMailAddress, "ok", "error", false);
 				}
 			}
 		}

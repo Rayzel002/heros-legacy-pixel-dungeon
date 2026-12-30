@@ -97,11 +97,11 @@ public class AndroidCrashHandler extends Activity {
 		String fullMessage;
 		if (type == TYPE_CRASH) {
 			fullMessage = appName + " has run into an error it cannot recover from and has crashed, sorry about that!\n\n" +
-					"If you could, please email this error message to the developer (" + devMailAddress + "):";
+					"If you could, please report this error message at " + devMailAddress + " :"; //Labyrinth hook: devMailAddress holds the GitHub issues URL, nothing is emailed
 		} else { //type == TYPE_NATIVES
 			fullMessage = appName + " failed to access some of its internal code and cannot start!\n\n" +
 					"Try downloading the game from an official source if you haven't already.\n" +
-					"If you're sure you have, you can email this error message to the developer (" + devMailAddress + "):";
+					"If you're sure you have, you can report this error message at " + devMailAddress + " :"; //Labyrinth hook: GitHub issues instead of email
 		}
 
 		String gameProperties = "Package: " + getPackageName();
@@ -184,18 +184,27 @@ public class AndroidCrashHandler extends Activity {
 		email.setOnClickListener(new View.OnClickListener() {
 			@Override
 			public void onClick(View v) {
-				Intent intent = new Intent(Intent.ACTION_SENDTO);
-				intent.setData(Uri.parse("mailto:"));
-				intent.putExtra(Intent.EXTRA_EMAIL, devMailAddress);
-				String subject = "Error report for " + appName;
-				intent.putExtra(Intent.EXTRA_TITLE, subject);
-				intent.putExtra(Intent.EXTRA_SUBJECT, subject);
-				intent.putExtra(Intent.EXTRA_TEXT, "<Add a message describing the error here>\n\nError Info:\n" + emailInfo);
-				startActivity(Intent.createChooser(intent, "Send log to developers with..."));
-				finish();
+				//Labyrinth hook: upstream mailto intent (ACTION_SENDTO, EXTRA_EMAIL) replaced by a browser intent, kept commented out below
+				//Intent intent = new Intent(Intent.ACTION_SENDTO);
+				//intent.setData(Uri.parse("mailto:"));
+				//intent.putExtra(Intent.EXTRA_EMAIL, devMailAddress);
+				//String subject = "Error report for " + appName;
+				//intent.putExtra(Intent.EXTRA_TITLE, subject);
+				//intent.putExtra(Intent.EXTRA_SUBJECT, subject);
+				//intent.putExtra(Intent.EXTRA_TEXT, "<Add a message describing the error here>\n\nError Info:\n" + emailInfo);
+				//startActivity(Intent.createChooser(intent, "Send log to developers with..."));
+				//finish();
+				//the error is copied first so the player can paste it into a new issue
+				ClipboardManager clipBoard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+				if (clipBoard != null) clipBoard.setText(emailInfo);
+				try {
+					startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(devMailAddress)));
+				} catch (Exception e) {
+					Toast.makeText(AndroidCrashHandler.this, "Couldn't open a browser, report at " + devMailAddress, Toast.LENGTH_LONG).show();
+				}
 			}
 		});
-		email.setText("Start Email");
+		email.setText("Report on GitHub"); //Labyrinth hook: no email
 		email.setTextSize(20);
 		email.setTypeface(font);
 		email.setGravity(Gravity.CENTER);

@@ -1,48 +1,46 @@
-# Shattered Pixel Dungeon
+# Labyrinth PD (working name)
 
-[Shattered Pixel Dungeon](https://shatteredpixel.com/shatteredpd/) is an open-source traditional roguelike dungeon crawler with randomized levels and enemies, and hundreds of items to collect and use. It's based on the [source code of Pixel Dungeon](https://github.com/00-Evan/pixel-dungeon-gradle), by [Watabou](https://watabou.itch.io/).
+A personal, work-in-progress fork of [Shattered Pixel Dungeon](https://shatteredpixel.com/shatteredpd/) by Evan Debenham, which is itself based on [Pixel Dungeon](https://github.com/00-Evan/pixel-dungeon-gradle) by [Watabou](https://watabou.itch.io/).
 
-Shattered Pixel Dungeon currently compiles for Android, iOS, and Desktop platforms. You can find official releases of the game on:
+This is not Shattered Pixel Dungeon and is not made or endorsed by its developer. If you want the real game, get it from [ShatteredPixel.com](https://shatteredpixel.com/shatteredpd/) or the [upstream repository](https://github.com/00-Evan/shattered-pixel-dungeon).
 
-[![Get it on Google Play](https://shatteredpixel.com/assets/images/badges/gplay.png)](https://play.google.com/store/apps/details?id=com.shatteredpixel.shatteredpixeldungeon)
-[![Download on the App Store](https://shatteredpixel.com/assets/images/badges/appstore.png)](https://apps.apple.com/app/shattered-pixel-dungeon/id1563121109)
-[![Steam](https://shatteredpixel.com/assets/images/badges/steam.png)](https://store.steampowered.com/app/1769170/Shattered_Pixel_Dungeon/)<br>
-[![GOG.com](https://shatteredpixel.com/assets/images/badges/gog.png)](https://www.gog.com/game/shattered_pixel_dungeon)
-[![Itch.io](https://shatteredpixel.com/assets/images/badges/itch.png)](https://shattered-pixel.itch.io/shattered-pixel-dungeon)
-[![Github Releases](https://shatteredpixel.com/assets/images/badges/github.png)](https://github.com/00-Evan/shattered-pixel-dungeon/releases)
+## What this fork changes
 
-- If you like this game, please consider [supporting me on Patreon](https://www.patreon.com/ShatteredPixel)!
-- There is an official blog for this project at [ShatteredPixel.com](https://www.shatteredpixel.com/blog/).
-- The game also has a translation project hosted on [Transifex](https://explore.transifex.com/shattered-pixel/shattered-pixel-dungeon/).
+Shattered is a traditional roguelike: every run starts from nothing. This fork tries a different game on the same dungeon: expeditions from a town with one hero who persists until the town falls.
 
-## Notes for Developers:
+- A town on the surface, with dives into Shattered's dungeon and a return home.
+- One hero's life is the run. Death costs ground instead of ending the save at once.
+- Essences taken from monsters, and hand-made boss fights against sacred beasts.
 
-(Last Updated December 2026)
+It is an experiment and is unfinished. Things change often, saves break, and nothing here is balanced yet. There are no releases.
 
-### Contributing
+## How this fork is made (use of AI)
 
-Thank you for the interest, but **this repository does not accept pull requests!** The code here is provided in hopes that others may find it useful for their own projects, not to allow community contribution. 
+This fork is built with heavy use of generative AI (Claude Code). The code, text and pixel art in the fork's own additions are AI-assisted. I direct the work, play every build and decide what stays.
 
-Issue reports of all kinds (bug reports, feature requests, etc.) are welcome.
+About me: I am a programmer, not a game developer. I have a software background and university-level Java, but no experience making games or drawing. I had ideas I wanted to try on a game I enjoy, and AI is what lets me build a version I can actually play and test.
 
-### Use of Generative AI
+Shattered Pixel Dungeon itself uses no generative AI, and its developer asks people making their own versions not to use it. I want to be plain that this fork goes against that request. Because of it:
 
-Shattered Pixel Dungeon is made by humans (me, I'm the human), for humans. Generative AI in its current form is privately owned technology built on mass-theft, which is actively attempting to replace the very people it has stolen from. **This project does not use genAI/LLMs in ANY way.**
+- Please do not contact Shattered's developer about this fork, for help or for bugs. Everything here is my responsibility.
+- Nothing in this fork should be taken as his work or as reflecting his views.
+- If AI-made work is something you avoid, this fork is not for you, and that is a fair choice.
 
-If you are considering using genAI when making your own Pixel Dungeon version, **DON'T**. If you do use AI, do not message me asking for help, advice, permission, etc. I don't want anything to do with you.
+## Credits and licence
 
-### Documentation
+All credit for Shattered Pixel Dungeon goes to Evan Debenham, and for the original Pixel Dungeon to Oleg Dolya (Watabou). Their credits stay in the game. Tile sheets from [Remixed Dungeon](https://github.com/NYRDS/remixed-dungeon) (NYRDS, GPL-3.0) were used as references for some town art.
 
-If you'd like to work with the code, you can find the following guides in `/docs`:
+This fork is licensed under the GPLv3, the same as upstream. See [LICENSE.txt](LICENSE.txt).
+
+## Contact
+
+Bug reports and questions about this fork: [open an issue here](https://github.com/Rayzel002/labyrinth-pd/issues). Pull requests are not accepted for now.
+
+## Building
+
+The build steps are unchanged from upstream. See the guides in `/docs`, written by Shattered's developer:
 - [Quick Setup (desktop only)](docs/quick-setup.md)
 - [Getting Started](docs/getting-started.md)
   - [Compiling for Desktop Platforms](docs/compiling-for-desktop.md)
   - [Compiling for Android](docs/compiling-for-android.md)
   - [Compiling for iOS](docs/compiling-for-ios.md)
-- [Recommended changes for making your own version](docs/recommended-changes.md)
-  - **This section has important details If you plan to distribute your PD version on storefronts like Google Play!**
-- There are also some doc pages to help make working with the code easier:
-  - [Working with Messages](docs/working-with-messages.md)
-  - [Working with Sprites](docs/working-with-sprites.md)
-
-Please also feel free to message me if you'd like any help/advice working with the code, or have suggestions for other things you'd like to see explained here! I am actively trying to make Shattered's codebase easier for humans (not AI) to work with, and so I hope to continue expanding these docs where it makes sense to do so.
