@@ -34,6 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.StyledButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.ChangeInfo;
+import com.shatteredpixel.shatteredpixeldungeon.labyrinth.ForkChanges; //Labyrinth hook
 import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.Pixel_Dungeon_Changes;
 import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.WndChanges;
 import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.WndChangesTabbed;
@@ -63,7 +64,7 @@ import java.util.ArrayList;
 
 public class ChangesScene extends PixelScene {
 	
-	public static int changesSelected = 0;
+	public static int changesSelected = ForkChanges.PAGE; //Labyrinth hook: was 0, the fork's page is the default
 
 	private NinePatch rightPanel;
 	private ScrollPane rightScroll;
@@ -145,6 +146,7 @@ public class ChangesScene extends PixelScene {
 			panel.x = insets.left + (w - pw) / 2f;
 			panel.y = insets.top + 20;
 		}
+		ForkChanges.addTopTabs(this, panel); //Labyrinth hook: "Hero's Legacy" and "Shattered" tabs above the list, which moves down to make room
 		align( panel );
 		add( panel );
 		
@@ -156,6 +158,7 @@ public class ChangesScene extends PixelScene {
 			changeInfos.add(langWarn);
 		}
 		
+		if (changesSelected == ForkChanges.PAGE) ForkChanges.addAllChanges(changeInfos); else //Labyrinth hook: this fork's own page
 		switch (changesSelected){
 			case 0: default:
 				v4_X_Changes.addAllChanges(changeInfos);
@@ -245,6 +248,7 @@ public class ChangesScene extends PixelScene {
 
 		float left = list.left()-4f;
 
+		if (changesSelected != ForkChanges.PAGE) //Labyrinth hook: the fork's page has no version tabs of its own yet
 		if (changesSelected <= 3){
 
 			left = setupChangesSelectionButton(0, "v4.X", left, list.bottom(), 24);

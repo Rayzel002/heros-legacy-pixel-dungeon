@@ -446,14 +446,14 @@ public class TitleScene extends PixelScene {
 						if (index == 0) {
 							Updates.launchUpdate(Updates.updateData());
 						} else if (index == 1){
-							ChangesScene.changesSelected = 0;
+							ChangesScene.changesSelected = com.shatteredpixel.shatteredpixeldungeon.labyrinth.ForkChanges.PAGE; //Labyrinth hook: was 0, open on the fork's page
 							ShatteredPixelDungeon.switchNoFade( ChangesScene.class );
 						}
 					}
 				});
 
 			} else {
-				ChangesScene.changesSelected = 0;
+				ChangesScene.changesSelected = com.shatteredpixel.shatteredpixeldungeon.labyrinth.ForkChanges.PAGE; //Labyrinth hook: was 0, open on the fork's page
 				ShatteredPixelDungeon.switchNoFade( ChangesScene.class );
 			}
 		}
